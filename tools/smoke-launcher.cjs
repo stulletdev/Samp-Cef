@@ -1,0 +1,73 @@
+'use strict';
+const { _electron: electron } = require('./qa/node_modules/playwright-core');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const assert = require('node:assert/strict');
+const sampPe = require('../PC/Windows/launcher/tests/fixtures/samp-pe.cjs');
+async function main() {
+  const root = path.resolve(__dirname, '..');
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'sampcef-electron-test-'));
+  let app;
+  try {
+    const env = { ...process.env, NODE_ENV: 'test', SAMPCEF_TEST_USER_DATA: temp };
+    delete env.ELECTRON_RUN_AS_NODE;
+    app = await electron.launch({ executablePath: path.join(root, 'PC/Windows/launcher/node_modules/electron/dist/electron.exe'), args: [path.join(root, 'PC/Windows/launcher')], env });
+    const page = await app.firstWindow(); await page.waitForSelector('#profile-name');
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    assert.equal(await page.evaluate(() => typeof window.require), 'undefined');
+    assert.equal(await page.evaluate(() => typeof window.sampcef.state), 'function');
+    const initial = await page.evaluate(() => window.sampcef.state()); assert.equal(initial.ok, true); assert.equal(initial.data.nickname, 'Jogador');
+    assert.equal((await page.evaluate(() => window.sampcef.saveNickname('nome inválido'))).ok, false);
+    const blocked = await page.evaluate(() => window.sampcef.connect('local'));
+    assert.equal(blocked.ok, false); assert.match(blocked.error, /pasta do GTA.*engrenagem/);
+    await page.waitForFunction(() => document.querySelector('#client-status-title').textContent === 'GTA não conectado');
+    assert.equal(await page.locator('[data-action=settings]').count(), 1);
+    await app.evaluate(({ dialog }) => { global.__folderDialogCalls = 0; dialog.showOpenDialog = async () => { global.__folderDialogCalls++; return { canceled: true, filePaths: [] }; }; });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.locator('#featured-connect').click();
+      await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('engrenagem'));
+      assert.equal(await page.locator('#settings-dialog').evaluate(element => element.open), false);
+      await page.locator('#toast').evaluate(element => { element.hidden = true; });
+    }
+    await page.locator('.top-nav [data-view=servers]').click();
+    await page.locator('.server-row .primary').first().click();
+    await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('pasta do GTA'));
+    assert.equal(await page.locator('#settings-dialog').evaluate(element => element.open), false);
+    assert.equal(await app.evaluate(() => global.__folderDialogCalls), 0);
+    await fs.mkdir(path.join(root, '.impeccable/review'), { recursive: true });
+    await page.screenshot({ path: path.join(root, '.impeccable/review/folder-notification.png'), fullPage: true });
+    await page.locator('[data-action=settings]').first().click(); await page.locator('#nickname').fill('Teste_Cef'); await page.locator('#save-nickname').click(); await page.waitForFunction(() => document.querySelector('#profile-name').textContent === 'Teste_Cef');
+    await page.locator('#choose-game').click();
+    await page.waitForFunction(() => !document.querySelector('#game-path').textContent.includes('Carregando'));
+    assert.equal(await app.evaluate(() => global.__folderDialogCalls), 1);
+    const fixtureGame = path.join(temp, 'fixture-game'); await fs.mkdir(fixtureGame);
+    await fs.writeFile(path.join(fixtureGame, 'gta_sa.exe'), 'fixture-not-executable');
+    await fs.writeFile(path.join(fixtureGame, 'samp.exe'), 'fixture-not-executable');
+    await fs.writeFile(path.join(fixtureGame, 'samp.dll'), sampPe(5));
+    await app.evaluate(({ dialog }, selectedPath) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [selectedPath] }); }, fixtureGame);
+    await page.locator('#choose-game').click();
+    await page.waitForFunction(() => document.querySelector('#samp-version-detail').textContent.includes('0.3.7 R5'));
+    assert.equal(await page.locator('#install-runtime').isDisabled(), true);
+    const incompatible = await page.evaluate(() => window.sampcef.connect('local'));
+    assert.equal(incompatible.ok, false); assert.match(incompatible.error, /R5.*incompatível/);
+    assert.equal((await page.evaluate(() => window.sampcef.install())).ok, false);
+    await page.locator('#settings-dialog [data-close]').click();
+    await page.locator('.server-row .primary').first().click();
+    await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('R5'));
+    assert.equal(await page.locator('#settings-dialog').evaluate(element => element.open), false);
+    await page.screenshot({ path: path.join(root, '.impeccable/review/samp-incompatible.png'), fullPage: true });
+    await page.locator('[data-view=favorites]').click(); await page.waitForSelector('#empty-state:not([hidden])');
+    await page.locator('.top-nav [data-view=servers]').click(); await page.locator('.row-favorite').click(); await page.waitForFunction(() => document.querySelector('#favorite-count').textContent === '1');
+    await page.locator('[data-action=add-server]').first().click(); await page.locator('#server-name').fill('Servidor de teste'); await page.locator('#server-address').fill('127.0.0.1:7778'); await page.locator('#add-server-form [type=submit]').click(); await page.waitForFunction(() => document.querySelectorAll('.server-row').length === 2);
+    await page.locator('#search').fill('nenhum-resultado'); await page.waitForSelector('#empty-state:not([hidden])'); await page.locator('#search').fill('');
+    await page.locator('.top-nav [data-action=docs]').click(); await page.waitForSelector('#docs-dialog[open]'); await page.locator('#docs-dialog [data-close]').click();
+    assert.equal(await app.evaluate(({ BrowserWindow }) => { const p = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(); return p.sandbox && p.contextIsolation && !p.nodeIntegration; }), true);
+    assert.deepEqual(errors, []);
+    await page.locator('.top-nav [data-view=home]').click();
+    await fs.mkdir(path.join(root, '.impeccable/review'), { recursive: true });
+    await page.screenshot({ path: path.join(root, '.impeccable/review/electron.png'), fullPage: true });
+    console.log('Electron smoke: IPC, isolamento, aviso repetido sem pasta, configuracoes apenas na engrenagem, bloqueio de R5 sem fingerprint reconhecido, favoritos, busca, cadastro e documentacao: OK. Nenhuma instalacao de GTA foi alterada.');
+  } finally { if (app) await app.close(); await fs.rm(temp, { recursive: true, force: true }); }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

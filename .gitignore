@@ -1,0 +1,14 @@
+downloads/
+tools/toolchains/
+tools/qa/node_modules/
+PC/Windows/launcher/node_modules/
+PC/Windows/dist/
+PC/Windows/native/redist/
+PC/Windows/native/packages/
+PC/Windows/native/upstream/target/
+PC/Windows/native/upstream/third_party/
+GamemodeTest/server/
+GamemodeTest/filterscripts/build_config.inc
+*.log
+.impeccable/review/
+.git-opencode-hidden/

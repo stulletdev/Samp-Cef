@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T04:11:22.6681253Z",
+  "title": "Design System: Samp Cef",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Raspberry action", "tonalRamp": ["oklch(15% 0.035 5)", "oklch(26% 0.08 5)", "oklch(38% 0.14 5)", "oklch(50% 0.18 5)", "oklch(62% 0.19 5)", "oklch(74% 0.13 5)", "oklch(86% 0.065 5)", "oklch(95% 0.02 5)"] },
+      "accent-hover": { "role": "primary", "displayName": "Raspberry hover", "tonalRamp": ["oklch(15% 0.035 5)", "oklch(26% 0.08 5)", "oklch(38% 0.14 5)", "oklch(50% 0.18 5)", "oklch(62% 0.19 5)", "oklch(74% 0.13 5)", "oklch(86% 0.065 5)", "oklch(95% 0.02 5)"] },
+      "bg": { "role": "neutral", "displayName": "Blue asphalt", "tonalRamp": ["oklch(15% 0.015 265)", "oklch(26% 0.023 265)", "oklch(38% 0.028 265)", "oklch(50% 0.03 265)", "oklch(62% 0.03 265)", "oklch(74% 0.025 265)", "oklch(86% 0.015 265)", "oklch(95% 0.005 265)"] },
+      "panel": { "role": "neutral", "displayName": "Graphite glass", "tonalRamp": ["oklch(15% 0.015 265)", "oklch(26% 0.023 265)", "oklch(38% 0.028 265)", "oklch(50% 0.03 265)", "oklch(62% 0.03 265)", "oklch(74% 0.025 265)", "oklch(86% 0.015 265)", "oklch(95% 0.005 265)"] },
+      "panel-light": { "role": "neutral", "displayName": "Lifted graphite", "tonalRamp": ["oklch(15% 0.015 265)", "oklch(26% 0.023 265)", "oklch(38% 0.028 265)", "oklch(50% 0.03 265)", "oklch(62% 0.03 265)", "oklch(74% 0.025 265)", "oklch(86% 0.015 265)", "oklch(95% 0.005 265)"] },
+      "text": { "role": "neutral", "displayName": "Frosted text", "tonalRamp": ["oklch(15% 0.002 300)", "oklch(26% 0.004 300)", "oklch(38% 0.006 300)", "oklch(50% 0.008 300)", "oklch(62% 0.008 300)", "oklch(74% 0.006 300)", "oklch(86% 0.004 300)", "oklch(95% 0.002 300)"] },
+      "muted": { "role": "neutral", "displayName": "Cool mist", "tonalRamp": ["oklch(15% 0.008 275)", "oklch(26% 0.014 275)", "oklch(38% 0.02 275)", "oklch(50% 0.023 275)", "oklch(62% 0.023 275)", "oklch(74% 0.02 275)", "oklch(86% 0.012 275)", "oklch(95% 0.004 275)"] },
+      "line": { "role": "neutral", "displayName": "Quiet divider", "tonalRamp": ["oklch(15% 0.008 270)", "oklch(26% 0.014 270)", "oklch(38% 0.02 270)", "oklch(50% 0.023 270)", "oklch(62% 0.023 270)", "oklch(74% 0.02 270)", "oklch(86% 0.012 270)", "oklch(95% 0.004 270)"] },
+      "green": { "role": "status", "displayName": "Status green", "tonalRamp": ["oklch(15% 0.018 160)", "oklch(26% 0.035 160)", "oklch(38% 0.055 160)", "oklch(50% 0.075 160)", "oklch(62% 0.09 160)", "oklch(74% 0.08 160)", "oklch(86% 0.045 160)", "oklch(95% 0.015 160)"] },
+      "focus": { "role": "primary", "displayName": "Rose focus", "tonalRamp": ["oklch(15% 0.025 355)", "oklch(26% 0.06 355)", "oklch(38% 0.1 355)", "oklch(50% 0.15 355)", "oklch(62% 0.17 355)", "oklch(74% 0.13 355)", "oklch(86% 0.07 355)", "oklch(95% 0.02 355)"] },
+      "secondary": { "role": "neutral", "displayName": "Slate control", "tonalRamp": ["oklch(15% 0.012 265)", "oklch(26% 0.02 265)", "oklch(38% 0.026 265)", "oklch(50% 0.03 265)", "oklch(62% 0.03 265)", "oklch(74% 0.024 265)", "oklch(86% 0.014 265)", "oklch(95% 0.004 265)"] },
+      "secondary-hover": { "role": "neutral", "displayName": "Slate hover", "tonalRamp": ["oklch(15% 0.012 265)", "oklch(26% 0.02 265)", "oklch(38% 0.026 265)", "oklch(50% 0.03 265)", "oklch(62% 0.03 265)", "oklch(74% 0.024 265)", "oklch(86% 0.014 265)", "oklch(95% 0.004 265)"] },
+      "white": { "role": "neutral", "displayName": "White", "tonalRamp": ["oklch(15% 0 0)", "oklch(26% 0 0)", "oklch(38% 0 0)", "oklch(50% 0 0)", "oklch(62% 0 0)", "oklch(74% 0 0)", "oklch(86% 0 0)", "oklch(95% 0 0)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "City display", "purpose": "Featured city heading; responsive fixed sizes override the baseline clamp." },
+      "play": { "displayName": "Play heading", "purpose": "Condensed heading inside the quick-access play tile." },
+      "headline": { "displayName": "Dialog heading", "purpose": "Settings, documentation, and add-server headings." },
+      "title": { "displayName": "Section title", "purpose": "Section and news headings, not oversized marketing copy." },
+      "body": { "displayName": "Root body", "purpose": "Inherited baseline; compact interface roles explicitly reduce it." },
+      "supporting": { "displayName": "Supporting copy", "purpose": "Readable descriptions and guidance; final overrides establish the 12px functional floor." },
+      "metadata": { "displayName": "Functional metadata", "purpose": "Addresses, setup checks, authors, footer, and version information; final overrides establish the 11px floor." },
+      "label": { "displayName": "Primary action label", "purpose": "Semibold labels on the raspberry primary controls." }
+    },
+    "shadows": [
+      { "name": "modal-lift", "value": "0 22px 90px rgba(0,0,0,.4)", "purpose": "Dialog box shadow only." },
+      { "name": "toast-lift", "value": "0 8px 30px rgba(0,0,0,.3)", "purpose": "Fixed toast box shadow." },
+      { "name": "display-separation", "value": "0 3px 20px rgba(0,0,0,.1)", "purpose": "Featured heading text-shadow, not box-shadow." }
+    ],
+    "motion": [
+      { "name": "button-state", "value": "background-color .16s, color .16s", "purpose": "Button state changes with default CSS ease; no transform or entrance motion." },
+      { "name": "reduced-motion", "value": "@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}", "purpose": "Remove transitions under the system reduced-motion preference." }
+    ],
+    "breakpoints": [
+      { "name": "wide-min", "value": "1600px" },
+      { "name": "compact-max", "value": "1250px" },
+      { "name": "single-column-max", "value": "900px" },
+      { "name": "narrow-max", "value": "560px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Raspberry connection action; the final CSS accent override is authoritative.",
+      "html": "<button class=\"ds-primary\" type=\"button\">Entrar na cidade</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:var(--accent,#c82b5f);color:#fff;font:600 13px/1.5 Barlow,'Segoe UI',sans-serif;border:0;border-radius:6px;min-height:39px;padding:9px 16px;cursor:pointer;transition:background-color .16s,color .16s}.ds-primary:hover:not(:disabled){background:var(--accent-hover,#d32e64);color:#fff}.ds-primary:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}.ds-primary:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Slate setup and supporting action, subordinate to connection.",
+      "html": "<button class=\"ds-secondary\" type=\"button\">Configurar cliente</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#353b49;color:#e5e7ed;font:600 12px/1.5 Barlow,'Segoe UI',sans-serif;border:0;border-radius:6px;min-height:39px;padding:9px 16px;cursor:pointer;transition:background-color .16s,color .16s}.ds-secondary:hover:not(:disabled){background:#444b5c;color:#fff}.ds-secondary:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}.ds-secondary:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-secondary{transition:none}}"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Quiet outline-icon control with an explicit accessible name.",
+      "html": "<button class=\"ds-icon-button\" type=\"button\" aria-label=\"Fechar\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 6 12 12M6 18 18 6\"/></svg></button>",
+      "css": ".ds-icon-button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:7px;background:none;color:#bfc3d0;cursor:pointer;transition:background-color .16s,color .16s}.ds-icon-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.ds-icon-button:hover:not(:disabled){background:rgba(255,255,255,.09);color:#fff}.ds-icon-button:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}.ds-icon-button:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-icon-button{transition:none}}"
+    },
+    {
+      "name": "Dialog Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Dark inset input; narrow dialog fields grow to prevent tiny touch text.",
+      "html": "<label class=\"ds-field\">Nome do servidor<input class=\"ds-input\" placeholder=\"Minha cidade\" autocomplete=\"off\"></label>",
+      "css": ".ds-field{display:block;color:var(--text,#f4f3f7);font:600 12px/1.5 Barlow,'Segoe UI',sans-serif}.ds-input{display:block;margin-top:9px;width:100%;min-width:0;background:#151c28;color:#f0f3fa;border:1px solid #414b60;border-radius:6px;padding:11px 12px;font:400 13px/1.5 Barlow,'Segoe UI',sans-serif;caret-color:#f277a0}.ds-input::placeholder{color:#9caac0}.ds-input:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}@media(max-width:560px){.ds-input{font-size:16px}}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Textual navigation with a short raspberry active underline; no hamburger variant.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navegação principal\"><button class=\"ds-nav-item ds-nav-active\" type=\"button\" aria-current=\"page\">Início</button><button class=\"ds-nav-item\" type=\"button\">Servidores</button><button class=\"ds-nav-item\" type=\"button\">Documentação</button></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:26px}.ds-nav-item{position:relative;padding:11px 0;border:0;background:none;color:var(--muted,#b1b5c3);font:400 13px/1.5 Barlow,'Segoe UI',sans-serif;cursor:pointer;transition:background-color .16s,color .16s}.ds-nav-item:hover,.ds-nav-active{color:#fff}.ds-nav-active:after{content:'';position:absolute;width:17px;height:2px;bottom:0;left:0;background:var(--accent,#c82b5f)}.ds-nav-item:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}@media(max-width:560px){.ds-nav{gap:25px}.ds-nav-item{font-size:12px;padding:7px 0}}@media(prefers-reduced-motion:reduce){.ds-nav-item{transition:none}}"
+    },
+    {
+      "name": "Development Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Static informational tag over the city image, not a selectable filter.",
+      "html": "<span class=\"ds-tag\">Servidor de desenvolvimento</span>",
+      "css": ".ds-tag{display:inline-block;padding:3px 8px;background:rgba(235,78,131,.13);color:#ffadc8;border-radius:4px;font:400 11px/1.5 Barlow,'Segoe UI',sans-serif}@media(max-width:560px){.ds-tag{font-size:10px}}"
+    },
+    {
+      "name": "Action Card",
+      "kind": "card",
+      "refersTo": "action-card",
+      "description": "Compact clickable exploration card with readable supporting text.",
+      "html": "<button class=\"ds-action-card\" type=\"button\"><svg class=\"ds-card-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"7\" rx=\"2\"/><rect x=\"4\" y=\"14\" width=\"16\" height=\"7\" rx=\"2\"/><path d=\"M8 6.5h.01M8 17.5h.01M12 6.5h4M12 17.5h4\"/></svg><span class=\"ds-card-copy\"><strong>Explore os servidores</strong><small>Sua próxima comunidade está por aí.</small></span><svg class=\"ds-card-arrow\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-action-card{display:flex;align-items:center;gap:14px;background:rgba(27,33,45,.82);color:var(--text,#f4f3f7);border:0;border-radius:9px;padding:20px 21px;text-align:left;cursor:pointer;font-family:Barlow,'Segoe UI',sans-serif;transition:background-color .16s,color .16s}.ds-action-card svg{height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.ds-card-icon{width:22px;color:#c3b3ca}.ds-card-copy{min-width:0}.ds-card-copy strong{display:block;font-size:13px;font-weight:600;line-height:1.5}.ds-card-copy small{display:block;font-size:12px;line-height:1.5;color:#aeb5c4;margin-top:3px}.ds-card-arrow{width:17px;margin-left:auto;color:#8d98ad}.ds-action-card:hover:not(:disabled){background:#303747;color:#fff}.ds-action-card:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}.ds-action-card:disabled{opacity:.5;cursor:not-allowed}@media(max-width:1250px){.ds-action-card{padding:17px 15px;gap:10px}}@media(prefers-reduced-motion:reduce){.ds-action-card{transition:none}}"
+    },
+    {
+      "name": "Play Tile",
+      "kind": "custom",
+      "refersTo": "play-tile",
+      "description": "Signature launcher entry: dark panel, pink play disc, condensed heading.",
+      "html": "<button class=\"ds-play\" type=\"button\"><span class=\"ds-play-disc\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 5 10 7-10 7z\"/></svg></span><span><strong class=\"ds-play-title\">Jogar</strong><small class=\"ds-play-description\">Encontre seu lugar em San Andreas</small></span></button>",
+      "css": ".ds-play{display:flex;align-items:center;gap:22px;background:rgba(24,28,40,.92);color:var(--text,#f4f3f7);text-align:left;border:0;border-radius:var(--radius,12px);padding:24px 28px;cursor:pointer;font-family:Barlow,'Segoe UI',sans-serif;transition:background-color .16s,color .16s}.ds-play-disc{display:grid;place-items:center;width:47px;height:47px;flex-shrink:0;background:rgba(231,72,122,.12);color:#f16f99;border-radius:50%}.ds-play-disc svg{width:23px;height:23px;fill:currentColor;margin-left:3px}.ds-play-title{display:block;font:700 35px/1.1 'Barlow Condensed',sans-serif;color:#f17fa3}.ds-play-description{display:block;font-size:12px;line-height:1.5;color:#b5b5c3;margin-top:6px}.ds-play:hover:not(:disabled){background:#282736;color:#fff}.ds-play:focus-visible{outline:2px solid #ff9cbe;outline-offset:4px}.ds-play:disabled{opacity:.5;cursor:not-allowed}@media(max-width:1250px){.ds-play{padding:20px;gap:15px}.ds-play-description{font-size:11px}}@media(max-width:560px){.ds-play{min-height:93px}.ds-play-title{font-size:34px}}@media(prefers-reduced-motion:reduce){.ds-play{transition:none}}"
+    },
+    {
+      "name": "Text-labelled Status",
+      "kind": "custom",
+      "refersTo": "status-dot",
+      "description": "Small green status marker accompanied by explicit text, not a success claim.",
+      "html": "<span class=\"ds-status\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span>Versão de desenvolvimento</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:7px;color:#b9bdc8;font:400 11px/1.5 Barlow,'Segoe UI',sans-serif}.ds-status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green,#89c7a6);flex-shrink:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Asfalto azulado",
+    "overview": "A cool-blue urban landscape sits behind graphite glass-like panels, with raspberry-pink actions and a compact sans-serif interface. The user-approved FiveM-like launcher reference establishes a familiar game-entry atmosphere; Samp Cef keeps its own name, mark, and independent identity rather than copying a logo or implying affiliation.\n\nThis is an operational Windows Electron interface, not a promotional landing page. Photography supplies atmosphere; quiet surfaces, readable labels, and clear action hierarchy keep the player in control. The implemented system uses tonal layering rather than blur on its everyday panels.",
+    "keyCharacteristics": [
+      "Cool-blue city photography beneath dark graphite surfaces.",
+      "Raspberry actions and soft pink emphasis; green reserved for status.",
+      "Condensed Barlow display type paired with compact Barlow interface text.",
+      "Rounded, mostly borderless panels with restrained state transitions.",
+      "Portuguese interface copy with explicit development and installation states."
+    ],
+    "rules": [
+      { "name": "The Final Cascade Rule", "body": "The trailing density and accent overrides are authoritative; do not restore superseded bright-pink fills or tiny functional labels from earlier CSS.", "section": "colors" },
+      { "name": "The Readable Density Rule", "body": "Keep functional metadata at 11px and supporting explanatory copy at 12px or larger; preserve the explicitly documented decorative/legal exceptions rather than shrinking the whole interface.", "section": "typography" },
+      { "name": "The Landscape Underlay Rule", "body": "Keep photography subordinate to readable text through the observed gradients and panel opacity; do not replace routine surface separation with glows or blanket backdrop blur.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** preserve the cool-blue landscape, graphite surface hierarchy, and raspberry action identity.",
+      "**Do** use the final CSS overrides as the token authority.",
+      "**Do** keep functional metadata at least 11px and supporting descriptions at least 12px, with only the documented exceptions.",
+      "**Do** retain keyboard focus, reduced-motion support, text-labelled status, and accessible icon-button names.",
+      "**Do** identify development/demo states and keep project independence visible where the responsive layout includes it."
+    ],
+    "donts": [
+      "**Don't** copy FiveM branding or imply affiliation with another game, platform, or community.",
+      "**Don't** turn the operational launcher into a marketing landing page.",
+      "**Don't** add glow, blanket panel blur, pill-shaped controls, or motion that the captured system does not use.",
+      "**Don't** invent player counts, external news, successful installation, or in-game validation.",
+      "**Don't** treat the narrow screenshot as evidence of a shipped native mobile product."
+    ]
+  }
+}

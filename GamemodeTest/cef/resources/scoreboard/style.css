@@ -1,0 +1,37 @@
+/* Estilos exclusivos do modulo placar. */
+.board {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgba(23, 28, 39, .72);
+}
+
+.board__head,
+.board__row {
+  display: grid;
+  grid-template-columns: 1fr 80px 70px;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 16px;
+  font-size: 13px;
+}
+
+.board__head {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(255, 255, 255, .03);
+}
+
+.board__head span:not(:first-child),
+.board__row span:not(:first-child) { text-align: right; }
+
+.board__row { border-top: 1px solid var(--line); }
+.board__row span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.board__row b { font-weight: 600; }
+
+@media (max-width: 480px) {
+  .board__head, .board__row { grid-template-columns: 1fr 56px 52px; padding: 10px; gap: 6px; font-size: 12px; }
+}

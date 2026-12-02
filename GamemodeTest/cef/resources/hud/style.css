@@ -1,0 +1,12 @@
+/* Estilos exclusivos do modulo HUD. */
+.hud__stats { display: grid; gap: 10px; }
+
+.hud__stats .ui-row { padding: 6px 0; }
+
+#health-bar { background: #89c7a6; }
+#armour-bar { background: #ffc0d4; }
+
+@media (min-width: 520px) {
+  .hud__stats { grid-template-columns: 1fr 1fr; }
+  .hud__stats .ui-card:last-child { grid-column: 1 / -1; }
+}

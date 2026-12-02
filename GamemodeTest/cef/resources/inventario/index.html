@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR" data-module="inventario">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mochila · Samp Cef</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ui-root">
+    <section class="ui-panel" aria-label="Inventario do jogador">
+      <header class="ui-header">
+        <div>
+          <div class="ui-title">Samp Cef · Inventário</div>
+          <h1 id="title">Mochila</h1>
+        </div>
+        <nav class="ui-nav" aria-label="Interfaces">
+          <button type="button" data-open="hud">HUD</button>
+          <button type="button" data-open="scoreboard">Placar</button>
+          <button type="button" data-close>Fechar</button>
+        </nav>
+      </header>
+
+      <div class="slots" id="slots"></div>
+      <p class="ui-feedback" id="feedback" role="status">Clique em um slot: a decisão final é sempre da gamemode.</p>
+    </section>
+  </div>
+  <script src="../shared/ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
