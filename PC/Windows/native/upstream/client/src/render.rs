@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
@@ -21,6 +22,7 @@ use client_api::samp::version::{Version, version};
 use retour::GenericDetour;
 
 static RENDER: StaticCell<Render> = StaticCell::new();
+static ENTITY_RENDER_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 const REFERENCE_FRAMES: u64 = 10;
 const RESET_FLAG_PRE: u8 = 0;
@@ -71,7 +73,7 @@ impl Render {
         counter.frames += 1;
 
         if counter.frames == REFERENCE_FRAMES {
-            let elapsed = counter.start_at.elapsed().as_millis() as u64;
+            let elapsed = (counter.start_at.elapsed().as_millis() as u64).max(1);
 
             let fps = (REFERENCE_FRAMES * 1000) / elapsed;
 
@@ -89,7 +91,7 @@ impl Render {
 pub fn initialize(manager: Arc<Mutex<Manager>>) {
     tracing::debug!("initializing rendering hooks");
 
-    if client_api::gta::d3d9::set_proxy(None, Some(on_reset)) {
+    if client_api::gta::d3d9::set_proxy(Some(on_device_render), Some(on_reset)) {
         tracing::debug!("Direct3D device reset hook installed");
     } else {
         client_api::gta::d9_proxy::set_proxy(
@@ -187,12 +189,24 @@ fn on_device_render(_: &mut IDirect3DDevice9) {
 
 fn on_device_destroy(_: &mut IDirect3DDevice9) {}
 
-fn samp_device_offset() -> Option<usize> {
-    match version() {
+fn device_offset(revision: Version) -> Option<usize> {
+    match revision {
         Version::V03DL => Some(0x2AC9D0),
         Version::V037 => Some(0x21A0A8),
         Version::V037R3 => Some(0x26E888),
+        Version::V037R5 => Some(client_api::samp::v037r5::D3D_DEVICE),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod revision_tests {
+    use super::*;
+    #[test]
+    fn r5_present_hook_uses_its_own_device_not_r3() {
+        assert_eq!(device_offset(Version::V037R5), Some(0x26EB40));
+        assert_ne!(device_offset(Version::V037R5), device_offset(Version::V037R3));
+        assert_eq!(device_offset(Version::Unknown), None);
     }
 }
 
@@ -205,7 +219,7 @@ fn try_install_present_hook() -> bool {
         return true;
     }
 
-    let Some(device_offset) = samp_device_offset() else {
+    let Some(device_offset) = device_offset(version()) else {
         return false;
     };
     if !client_api::samp::is_loaded() {
@@ -241,7 +255,7 @@ fn try_install_present_hook() -> bool {
         return false;
     }
 
-    tracing::debug!("native Direct3D Present hook installed");
+    tracing::info!(revision = ?version(), "native Direct3D Present hook installed");
     true
 }
 
@@ -334,7 +348,7 @@ pub fn render() {
         let fps = render.calc_frames();
 
         {
-            let mut manager = render.manager.lock();
+            let Some(mut manager) = render.manager.try_lock() else { return; };
 
             if let Some(&fps) = fps.as_ref() {
                 manager.update_fps(fps);
@@ -383,6 +397,10 @@ extern "stdcall" fn dl_rw_render(rwobject: *mut RwObject) {
     let Some(original) = render.dl_rw_render.as_ref() else {
         return;
     };
+    let Some(_guard) = crate::callback_guard::CallbackGuard::enter(&ENTITY_RENDER_ACTIVE) else {
+        original.call(rwobject);
+        return;
+    };
 
     let mut manager = render.manager.lock();
     for browser in manager.external_browsers() {
@@ -410,6 +428,7 @@ extern "stdcall" fn dl_rw_render(rwobject: *mut RwObject) {
         }
     }
 
+    drop(manager);
     original.call(rwobject);
 }
 
@@ -493,8 +512,14 @@ extern "thiscall" fn centity_render(obj: *mut CEntity) {
 
 fn render_entity(obj: *mut CEntity) {
     if let Some(render) = Render::get() {
-        let mut manager = render.manager.lock();
-        let _entity = unsafe { &mut *obj };
+        let Some(_guard) = crate::callback_guard::CallbackGuard::enter(&ENTITY_RENDER_ACTIVE) else {
+            render.centity_render.call(obj);
+            return;
+        };
+        let Some(mut manager) = render.manager.try_lock() else {
+            render.centity_render.call(obj);
+            return;
+        };
 
         let browsers = manager.external_browsers();
 
@@ -534,6 +559,7 @@ fn render_entity(obj: *mut CEntity) {
             }
         }
 
+        drop(manager);
         render.centity_render.call(obj);
     }
 }
@@ -544,6 +570,9 @@ extern "C" fn atomic_render(atomic: *mut RpAtomic) -> *mut RpAtomic {
     };
     let Some(hook) = render.atomic_hooks.get(&(atomic as usize)).copied() else {
         return atomic;
+    };
+    let Some(_guard) = crate::callback_guard::CallbackGuard::enter(&ENTITY_RENDER_ACTIVE) else {
+        return unsafe { hook.original.map(|callback| callback(atomic)).unwrap_or(atomic) };
     };
 
     let mut manager = render.manager.lock();

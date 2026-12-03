@@ -156,12 +156,22 @@ impl SpriteContainer {
             alpha: 0xFF,
         };
 
-        let prev = rw::render_state(rwplcore::RENDERSTATETEXTUREFILTER);
+        let prev_filter = rw::render_state(rwplcore::RENDERSTATETEXTUREFILTER);
+        let prev_src = rw::render_state(rwplcore::RENDERSTATESRCBLEND);
+        let prev_dst = rw::render_state(rwplcore::RENDERSTATEDESTBLEND);
+        let prev_alpha = rw::render_state(rwplcore::RENDERSTATEVERTEXALPHAENABLE);
 
         rw::set_render_state(rwplcore::RENDERSTATETEXTUREFILTER, rwplcore::FILTERNEAREST);
+        // CEF OSR gives premultiplied BGRA; composite over the game frame.
+        rw::set_render_state(rwplcore::RENDERSTATEVERTEXALPHAENABLE, 1);
+        rw::set_render_state(rwplcore::RENDERSTATESRCBLEND, rwplcore::BLENDONE);
+        rw::set_render_state(rwplcore::RENDERSTATEDESTBLEND, rwplcore::BLENDINVSRCALPHA);
         self.sprite.draw(rect, color);
 
-        rw::set_render_state(rwplcore::RENDERSTATETEXTUREFILTER, prev);
+        rw::set_render_state(rwplcore::RENDERSTATEVERTEXALPHAENABLE, prev_alpha);
+        rw::set_render_state(rwplcore::RENDERSTATEDESTBLEND, prev_dst);
+        rw::set_render_state(rwplcore::RENDERSTATESRCBLEND, prev_src);
+        rw::set_render_state(rwplcore::RENDERSTATETEXTUREFILTER, prev_filter);
     }
 
     #[inline]

@@ -25,6 +25,8 @@ pub mod render;
 pub mod static_cell;
 pub mod utils;
 pub mod session;
+mod callback_guard;
+mod pause_shortcut;
 
 // TODO: Сделать человеческие модули звука
 

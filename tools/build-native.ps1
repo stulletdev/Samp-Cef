@@ -35,8 +35,8 @@ try {
             & cargo test --release --target i686-pc-windows-msvc -p client-api recognizes_known_r5_file -- --ignored --test-threads=1
             if ($LASTEXITCODE -ne 0) { throw 'A DLL R5 informada nao corresponde ao perfil reconhecido.' }
         }
-        & cargo test --release --target i686-pc-windows-msvc -p cef-client session::tests -- --test-threads=1
-        if ($LASTEXITCODE -ne 0) { throw 'Testes de sessao nativa falharam.' }
+        & cargo test --release --target i686-pc-windows-msvc -p cef-client -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'Testes do cliente (sessao, entrada, pausa/AFK e desenho) falharam.' }
     }
     $packageId = 'runtime-' + [Guid]::NewGuid().ToString('N')
     $packageOutput = Join-Path $root "PC\Windows\native\packages\$packageId"
@@ -46,8 +46,18 @@ try {
     $d3dxDll = Get-ChildItem (Join-Path $root 'tools\toolchains\d3dx') -Filter 'D3DX9_43.dll' -Recurse | Where-Object { $_.FullName -match '\\x86\\' } | Select-Object -First 1
     if (!$d3dxDll) { throw 'Runtime D3DX9 x86 nao encontrado.' }
     Copy-Item $d3dxDll.FullName (Join-Path $packageOutput 'cef\D3DX9_43.dll')
-    & node (Join-Path $root 'tools\finalize-runtime.cjs') $packageOutput --publish
+    & node (Join-Path $root 'tools\finalize-runtime.cjs') $packageOutput
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao finalizar manifesto.' }
+    if ($Test) {
+        $previousSmokeRuntime = $env:SAMPCEF_SMOKE_RUNTIME
+        try {
+            $env:SAMPCEF_SMOKE_RUNTIME = $packageOutput
+            & node (Join-Path $root 'tools\smoke-native-cef.cjs')
+            if ($LASTEXITCODE -ne 0) { throw 'Smoke real do CEF falhou; o runtime anterior continua publicado.' }
+        } finally { $env:SAMPCEF_SMOKE_RUNTIME = $previousSmokeRuntime }
+    }
+    & node (Join-Path $root 'tools\finalize-runtime.cjs') $packageOutput --publish
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar runtime validado.' }
     $runtime = Join-Path $root 'GamemodeTest\server\Server'
     New-Item -ItemType Directory -Force "$runtime\plugins","$runtime\pending-plugins" | Out-Null
     Copy-Item 'target\i686-pc-windows-msvc\release\cef_server.dll' "$runtime\pending-plugins\sampcef.dll"

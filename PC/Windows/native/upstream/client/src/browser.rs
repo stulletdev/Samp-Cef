@@ -3,3 +3,5 @@ pub mod cef;
 pub mod client;
 pub mod manager;
 pub mod view;
+#[cfg(test)]
+mod smoke;

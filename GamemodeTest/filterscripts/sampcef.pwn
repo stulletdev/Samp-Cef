@@ -4,6 +4,7 @@
 #include "build_config.inc"
 #include <sampcef>
 #include <sampcef_ui>
+#include <sampcef_pause>
 
 #define MODULE_WELCOME "welcome"
 #define MODULE_HUD     "hud"
@@ -20,7 +21,10 @@ public OnFilterScriptInit()
         cef_subscribe("sampcef:close", "SC_OnClose");
         cef_subscribe("sampcef:hello", "SC_OnHello");
         cef_subscribe("sampcef:error", "SC_OnError");
+        cef_subscribe("sampcef:capabilities", "SC_OnPauseCapabilities");
+        cef_subscribe("sampcef:pause", "SC_OnPauseRequest");
         SC_UI_Init();
+        for (new i = 0; i < MAX_PLAYERS; i++) SCP_Reset(i, false);
         SetTimer("SC_UI_Tick", 1000, true);
     #else
         print("[Samp Cef] Modo sem CEF. Compile o cliente/plugin para habilitar as interfaces.");
@@ -30,15 +34,43 @@ public OnFilterScriptInit()
 
 public OnPlayerConnect(playerid)
 {
+    SCP_Reset(playerid, false);
     SC_UI_Reset(playerid);
-    SendClientMessage(playerid, 0xEC80A6FF, "Samp Cef: /cef, /hud, /score e /inv. Esc fecha a interface.");
+    SendClientMessage(playerid, 0xEC80A6FF, "Samp Cef: Esc abre a pausa/AFK. /menu, /cef, /hud, /score e /inv.");
     return 1;
 }
 
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
+    SCP_Reset(playerid, false);
     SC_UI_Reset(playerid);
+    return 1;
+}
+
+public OnFilterScriptExit()
+{
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        if (!IsPlayerConnected(i)) continue;
+        SCP_Close(i);
+        #if defined SAMPCEF_ENABLED
+            if (SC_IsReady(i)) cef_emit_event(i, "sampcef:pause:enable", CEFINT(0));
+        #endif
+    }
+    return 1;
+}
+
+public OnPlayerSpawn(playerid)
+{
+    if (SCP_Afk[playerid]) SCP_Close(playerid);
+    return 1;
+}
+
+public OnPlayerDeath(playerid, killerid, WEAPON:reason)
+{
+    #pragma unused killerid, reason
+    if (SCP_Afk[playerid]) SCP_Close(playerid);
     return 1;
 }
 
@@ -117,6 +149,8 @@ stock BuildInventoryData(buffer[], size)
 
 stock OpenModule(playerid, const module[], bool:focused = true)
 {
+    // Commands that leave the pause menu also leave AFK.
+    SCP_Leave(playerid);
     new buffer[SC_UI_DATA_SIZE];
     if (!strcmp(module, MODULE_HUD, true)) BuildHudData(playerid, buffer, sizeof(buffer));
     else if (!strcmp(module, MODULE_SCORE, true)) BuildScoreData(buffer, sizeof(buffer));
@@ -130,11 +164,17 @@ stock OpenModule(playerid, const module[], bool:focused = true)
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
+    if (!strcmp(cmdtext, "/menu", true) || !strcmp(cmdtext, "/afk", true))
+    {
+        if (SCP_Afk[playerid]) SCP_Close(playerid);
+        else if (!SCP_Show(playerid)) SendClientMessage(playerid, 0xFFD5A0FF, "O menu de pausa ainda nao esta pronto. Aguarde o CEF e os recursos atualizados.");
+        return 1;
+    }
     if (!strcmp(cmdtext, "/cef", true)) { OpenModule(playerid, MODULE_WELCOME); return 1; }
-    if (!strcmp(cmdtext, "/fecharcef", true)) { SC_UI_Hide(playerid); return 1; }
+    if (!strcmp(cmdtext, "/fecharcef", true)) { SCP_Close(playerid); return 1; }
     if (!strcmp(cmdtext, "/hud", true))
     {
-        if (SC_UI_IsShowing(playerid, MODULE_HUD)) { SC_UI_Hide(playerid); return 1; }
+        if (SC_UI_IsShowing(playerid, MODULE_HUD)) { SCP_Close(playerid); return 1; }
         OpenModule(playerid, MODULE_HUD, false);
         return 1;
     }
@@ -147,7 +187,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
 public SC_UI_Action(playerid, const module[], const action[], const payload[])
 {
-    #pragma unused module
+    if (!strcmp(module, SAMPCEF_PAUSE_MODULE, true))
+    {
+        if (!strcmp(action, "heartbeat", true) && SCP_Afk[playerid]) SCP_Heartbeat[playerid] = gettime();
+        if (!strcmp(action, "resume", true) || !strcmp(action, "close", true)) SCP_Close(playerid);
+        return 1;
+    }
     if (!strcmp(action, "open", true))
     {
         new target[SC_UI_MODULE_SIZE];
@@ -156,7 +201,7 @@ public SC_UI_Action(playerid, const module[], const action[], const payload[])
     }
     if (!strcmp(action, "close", true))
     {
-        SC_UI_Hide(playerid);
+        SCP_Close(playerid);
         return 1;
     }
     if (!strcmp(action, "select", true))
@@ -177,6 +222,8 @@ public SC_UI_Action(playerid, const module[], const action[], const payload[])
 public OnCefInitialize(player_id, success)
 {
     if (!IsPlayerConnected(player_id)) return 1;
+    SCP_Leave(player_id);
+    SCP_Capable[player_id] = false;
     SC_UI_Reset(player_id);
     if (!success) { SendClientMessage(player_id, 0xFFD5A0FF, "Cliente CEF nao detectado. Voce pode continuar jogando sem interfaces web."); return 1; }
     // URL de controle. O cliente usa o IP do servidor conectado, nunca um host enviado pela pagina.
@@ -204,7 +251,8 @@ public SC_OnReady(playerid, const arguments[])
 forward SC_OnClose(playerid, const arguments[]);
 public SC_OnClose(playerid, const arguments[])
 {
-    if (!strcmp(arguments, "1") && SC_AcceptEvent(playerid)) SC_UI_Hide(playerid);
+    // Resume is idempotent and never rate-limited: the player must not get stuck.
+    if (!strcmp(arguments, "1") && SC_IsReady(playerid)) SCP_Close(playerid);
     return 1;
 }
 
@@ -220,7 +268,29 @@ forward SC_OnError(playerid, const arguments[]);
 public SC_OnError(playerid, const arguments[])
 {
     #pragma unused arguments
-    if (IsPlayerConnected(playerid)) SendClientMessage(playerid, 0xFFD5A0FF, "O pacote web apresentou um erro. Confira os logs do cliente.");
+    if (IsPlayerConnected(playerid))
+    {
+        if (SCP_Afk[playerid]) SCP_Close(playerid);
+        SendClientMessage(playerid, 0xFFD5A0FF, "O pacote web apresentou um erro. Confira os logs do cliente.");
+    }
+    return 1;
+}
+
+forward SC_OnPauseCapabilities(playerid, const arguments[]);
+public SC_OnPauseCapabilities(playerid, const arguments[])
+{
+    if (!SC_IsReady(playerid) || strcmp(arguments, "pause-v1")) return 0;
+    SCP_Capable[playerid] = true;
+    cef_emit_event(playerid, "sampcef:pause:enable", CEFINT(1));
+    return 1;
+}
+
+forward SC_OnPauseRequest(playerid, const arguments[]);
+public SC_OnPauseRequest(playerid, const arguments[])
+{
+    if (!SC_IsReady(playerid) || strcmp(arguments, "1")) return 0;
+    if (SC_AcceptEvent(playerid)) SCP_Show(playerid);
+    SCP_SendState(playerid);
     return 1;
 }
 
@@ -228,6 +298,16 @@ public SC_UI_Tick()
 {
     for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
+        if (SCP_Afk[playerid])
+        {
+            if (gettime() - SCP_Heartbeat[playerid] > SAMPCEF_AFK_HEARTBEAT_TIMEOUT) { SCP_Close(playerid); continue; }
+            if (SC_UI_IsShowing(playerid, SAMPCEF_PAUSE_MODULE))
+            {
+                new pauseData[SC_UI_DATA_SIZE];
+                SCP_BuildData(playerid, pauseData, sizeof(pauseData));
+                SC_UI_Send(playerid, pauseData);
+            }
+        }
         if (!SC_UI_IsShowing(playerid, MODULE_HUD)) continue;
         new buffer[SC_UI_DATA_SIZE];
         BuildHudData(playerid, buffer, sizeof(buffer));

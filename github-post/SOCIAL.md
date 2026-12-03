@@ -1,44 +1,42 @@
 # Versões curtas para divulgação
 
-Textos prontos para copiar. Todos em PT-BR, sem menção a suporte em outras plataformas (não entregues nesta versão) e sem prometer validação dentro do GTA.
+Textos prontos para copiar. Todos em PT-BR, sem menção a suporte em outras plataformas (não entregues) e sem prometer o que ainda não foi validado.
 
 ## X / Twitter
 
-> Acabei de abrir o **Samp Cef**: interfaces HTML/CSS/JS dentro do SA-MP, controladas pela gamemode em Pawn. Launcher Windows, servidor open.mp e módulo CEF nativo — o pacote web vai para a RAM na conexão e é descartado ao desconectar. É uma base de desenvolvimento: o launcher já está bonito e testado, a integração dentro do GTA ainda precisa do teste manual. Código, capturas e roteiro no GitHub 👇
+> **Samp Cef** agora tem renderização confirmada dentro do GTA: `/cef` abre a interface, botão JS → Pawn aparece no chat e Esc devolve o jogo. Tem menu de pausa/AFK, HUD, placar e inventário, tudo HTML/CSS/JS enviado pelo servidor e mantido em RAM só durante a sessão. Base de desenvolvimento, Windows, módulo GPL-3.0. Código e capturas no GitHub 👇
 > #SAMP #openMP #gamedev
 
 ## LinkedIn
 
-> Estou publicando o **Samp Cef**, uma base de desenvolvimento para criar interfaces web controladas pela gamemode em SA-MP.
+> Atualizei o **Samp Cef**, minha base para interfaces web controladas pela gamemode em SA-MP.
 >
-> A ideia: a gamemode em Pawn pede um recurso, o cliente baixa o pacote HTML/CSS/JS do servidor, valida com SHA-256, mantém em memória durante a sessão e descarta ao desconectar. O servidor continua decidindo as regras — um clique em JavaScript não concede itens nem permissões.
+> A novidade mais importante: **validei dentro do GTA**. Com a build R5-1 identificada, o `/cef` abriu a interface enviada pelo servidor, o clique no botão gerou a mensagem JavaScript → CEF → Pawn no chat, e Esc fechou tudo e devolveu a tela do jogo. O navegador ficou com HTTP 200 e frame 1920×1080.
 >
-> O que já funciona nesta entrega: launcher Electron com consulta UDP real, favoritos e instalação validada do runtime; servidor open.mp oficial com GunGame original; filterscript separado com API `SC_Show`/`SC_Hide`; interface de exemplo com JS → Pawn; 3 testes nativos e 13 testes Node; smoke do Electron e do open.mp.
+> Também entrou o **menu de pausa/AFK**: o Pawn é a autoridade do estado, com heartbeat e recuperação por timeout, sem invulnerabilidade e sem pausar o mundo. Os módulos agora incluem HUD, placar, inventário e pausa, além do `welcome`.
 >
-> O que ainda não foi feito: validação end-to-end dentro do GTA. Compilar não comprova funcionamento no jogo, e o roteiro manual está documentado. Também não há transporte autenticado nem sandbox do SO no módulo — é uma base para desenvolvimento confiável, não produção.
+> Nos testes: 23 unitários nativos (incluindo ABI contra SAMP-API R5-1), 16 testes Node, smoke com Chromium real e smoke do menu de pausa. O adaptador R5-1 segue **experimental**, e ainda falta validar descarte em desconexão, troca de cidades e sessões longas com outros mods.
 >
->Projeto independente, identidade própria e créditos/licenças preservados. Código, capturas e como começar no GitHub.
+> Projeto independente, GPL-3.0 preservado, sem vínculo com Cfx.re/Rockstar/SA-MP. Capturas e como começar no GitHub.
 
 ## Reddit (r/samp / r/gamedev / r/openmp)
 
-**Título:** [Showcase] Samp Cef — interfaces HTML/CSS/JS dentro do SA-MP, controladas pela gamemode
+**Título:** [Showcase] Samp Cef v0.1.0 — interfaces HTML/CSS/JS dentro do SA-MP, agora com teste real no jogo
 
 **Corpo:**
 
-> Venho mostrando uma base que montei para colocar interfaces web dentro do SA-MP sem painel separado.
+> Já mostrei essa base antes; volto com atualizações.
 >
-> Como funciona: a gamemode (Pawn) chama `SC_Show(playerid, "inventario")`. O cliente nativo puxa o manifesto do servidor na porta do jogo + 3, valida SHA-256/tamanho/caminhos, pré-carrega os arquivos em RAM numa thread separada e renderiza num navegador CEF com contexto isolado. Na desconexão, geração invalida downloads atrasados e o pacote é descartado. Os arquivos da cidade não são gravados no disco.
+> O que mudou: **teste dentro do GTA passou**. Build R5-1 específica (fingerprint exato), hook Present, `/cef` abriu a interface, clique no botão gerou a mensagem JavaScript → CEF → Pawn no chat e Esc fechou a interface. O pré-carregamento sozinho não provava renderização — tivemos um bug de posse de referência na C API do CEF que só apareceu no smoke isolado com Chromium real, e foi corrigido.
 >
-> O repo já traz launcher Windows (Electron), servidor open.mp com GunGame original, filterscript separado, API Pawn, serviço HTTP de recursos, uma interface `welcome` de exemplo (botão JS → chat Pawn) e testes: 3 nativos + 13 Node + smokes do Electron e do open.mp.
+> Recursos novos: módulos `hud`, `scoreboard`, `inventario` e `pausa`, com biblioteca compartilhada e API Pawn modular. O menu de pausa/AFK é controlado pelo servidor (heartbeat, timeout, limpeza em morte/spawn/desconexão), não dá invulnerabilidade e só fecha após confirmação do Pawn. O atalho Esc depende de negociação `pause-v1`, então sem cliente/pacote compatível o Esc continua normal.
 >
-> Sendo bem honesto: **não validei dentro do GTA ainda**. O smoke do open.mp e a revisão visual do launcher não provam foco/mouse/renderização no jogo. O README traz o roteiro manual para quem quiser testar num GTA limpo com ASI Loader e SA-MP 0.3.7 R1/R3 ou 0.3.DL R1. R5 está bloqueado, não suportado.
+> Testes automatizados: 23 nativos (ABI R5-1, reentrada, sessão/download/hash, Esc opt-in), 16 Node, smoke com Chromium real e smoke do menu. Ainda não validei descarte em desconexão, troca de cidades e sessões com outros mods — R5-1 continua experimental.
 >
-> Também não é produção: HTTP sem autenticação e CEF sem sandbox do SO. Serve para servidor confiável/LAN.
+> Como funciona: a gamemode chama `SC_Show`/`SC_UI_Show`, o cliente puxa o manifesto do servidor na porta do jogo + 3, valida SHA-256, pré-carrega em RAM numa thread separada e renderiza num navegador CEF com contexto isolado. Na desconexão o pacote é descartado. Arquivos da cidade não vão para o disco.
 >
-> O módulo nativo é modificação do samp-cef (GPL-3.0) — fonte, commit base e licenças preservados. Projeto sem vínculo com Cfx.re/Rockstar/SA-MP.
->
-> Links: repo, capturas do launcher, arquitetura e estado de validação.
+> O módulo é modificação do samp-cef (GPL-3.0), com fonte, commit base e licenças no repo. Projeto sem vínculo com Cfx.re/Rockstar/SA-MP.
 
-## Assinatura curta (opcional, para final de post)
+## Assinatura curta (opcional)
 
 > Samp Cef · v0.1.0 · base de desenvolvimento · Windows x64 + módulo x86 · independência e licenças preservadas.

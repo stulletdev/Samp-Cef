@@ -1,5 +1,6 @@
 use std::net::SocketAddr;
 use std::sync::{Arc, Once};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
@@ -36,6 +37,7 @@ const CONNECT_BACKOFF_MAX: Duration = Duration::from_secs(10);
 const AUDIO_SPATIAL_UPDATE_INTERVAL: Duration = Duration::from_millis(33);
 
 static APP: StaticCell<App> = StaticCell::new();
+static MAINLOOP_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub enum Event {
     Connect(SocketAddr),
@@ -70,6 +72,7 @@ pub enum Event {
     LoadUrl(u32, String),
 
     CefInitialize,
+    PauseShortcut,
 
     AlwaysListenKeys(u32, bool),
     Terminate,
@@ -103,6 +106,7 @@ pub struct App {
 
     //
     key_state: [bool; 512],
+    pause_shortcut: crate::pause_shortcut::PauseShortcut,
 
     // debug
     initialization: Instant,
@@ -174,18 +178,19 @@ impl App {
 
             //
             key_state: [false; 512],
+            pause_shortcut: crate::pause_shortcut::PauseShortcut::default(),
         }
     }
 
-    pub fn initialize_hooks() {
+    pub fn initialize_hooks() -> bool {
         tracing::debug!("initializing SA:MP hooks");
 
         // apply hook to WndProc
-        while !wndproc::initialize(&wndproc::WndProcSettings {
-            callback: shitty,
+        if !wndproc::initialize(&wndproc::WndProcSettings {
+            callback: window_tick,
             hwnd: client_api::gta::hwnd(),
         }) {
-            std::thread::sleep(Duration::from_millis(10));
+            return false; // Try next frame; never sleep on the GTA render thread.
         }
 
         client_api::wndproc::append_callback(win_event);
@@ -207,6 +212,7 @@ impl App {
         });
 
         tracing::debug!("SA:MP hooks initialized");
+        true
     }
 
     pub fn connect(&mut self) {
@@ -221,10 +227,17 @@ impl App {
 
         if let Some(mut addr) = NetGame::get().addr() {
             if !self.samp_ready {
-                App::initialize_hooks();
+                if !App::initialize_hooks() { return; }
                 self.samp_ready = true;
-                self.manager.lock().initialize_cef();
+                // CefInitialize dispatches Win32 messages. Holding Manager here
+                // deadlocks when WndProc or GetAsyncKeyState re-enters the client.
+                tracing::info!("starting CEF runtime (without manager lock)");
+                Manager::initialize_cef(&self.manager);
             }
+
+            // Do not let the server create browsers before CEF has delivered
+            // OnContextInitialized (the event is drained by mainloop below).
+            if !self.cef_ready { return; }
 
             tracing::debug!(game_server = %addr, "SA:MP server detected");
 
@@ -251,6 +264,8 @@ impl App {
     }
 
     fn reset_connection(&mut self, notify_disconnect: bool) {
+        let restore_input = self.pause_shortcut.enabled() || self.pause_shortcut.pending();
+        self.pause_shortcut = crate::pause_shortcut::PauseShortcut::default();
         crate::session::reset();
         if notify_disconnect {
             crate::external::call_disconnect();
@@ -260,6 +275,8 @@ impl App {
         manager.close_all_browsers();
         self.network.take();
         self.connected = false;
+        drop(manager);
+        if restore_input { client_api::samp::inputs::show_cursor(false); }
     }
 
     fn reset_connect_backoff(&mut self) {
@@ -315,23 +332,16 @@ fn quit() {
     client_api::wndproc::uninitialize();
 }
 
-fn shitty() {
+fn window_tick() {
+    if MAINLOOP_ACTIVE.load(Ordering::Relaxed) { return; }
     if let Some(app) = App::get() {
-        if !app.samp_ready {
-            tracing::info!(
-                elapsed_ms = app.initialization.elapsed().as_millis(),
-                "SA:MP initialized"
-            );
-            app.samp_ready = true;
-            app.manager.lock().initialize_cef();
-        } else if !app.window_focused {
-            mainloop(); //
-        }
+        if app.samp_ready && !app.window_focused { mainloop(); }
     }
 }
 
 // inside GTA thread
 pub fn mainloop() {
+    let Some(_guard) = crate::callback_guard::CallbackGuard::enter(&MAINLOOP_ACTIVE) else { return; };
     if let Some(app) = App::get() {
         if !app.connected {
             app.connect();
@@ -339,6 +349,12 @@ pub fn mainloop() {
 
         if !app.samp_ready {
             return;
+        }
+
+        if app.pause_shortcut.timed_out(Instant::now()) {
+            let blocked = app.manager.lock().is_input_blocked();
+            client_api::samp::inputs::show_cursor(blocked);
+            tracing::warn!("pause menu request timed out; local input released");
         }
 
         {
@@ -411,10 +427,14 @@ pub fn mainloop() {
                     match result {
                         Ok(package) => {
                             if let Some(url) = crate::session::install(generation, package) {
+                                tracing::info!(browser = id, %url, "creating RAM-backed browser");
                                 let mut manager = app.manager.lock();
                                 manager.create_browser(id, app.callbacks.clone(), &url);
                                 manager.hide_browser(id, hidden);
                                 manager.browser_focus(id, focused);
+                                let show_cursor = manager.is_input_blocked() && !CMenuManager::is_menu_active();
+                                drop(manager);
+                                client_api::samp::inputs::show_cursor(show_cursor);
                             }
                         }
                         Err(error) => {
@@ -459,6 +479,25 @@ pub fn mainloop() {
                 }
 
                 Event::EmitEvent(event, list) => {
+                    if event == "sampcef:pause:enable" {
+                        let was_pending = app.pause_shortcut.pending();
+                        let enabled = list.len() == 1 && list.integer(0) == 1
+                            && crate::session::has_asset("resources/pausa/index.html");
+                        app.pause_shortcut.enable(enabled);
+                        if !enabled && was_pending {
+                            let blocked = app.manager.lock().is_input_blocked();
+                            client_api::samp::inputs::show_cursor(blocked);
+                        }
+                        tracing::info!(enabled, "server pause shortcut configured");
+                        continue;
+                    }
+                    if event == "sampcef:pause:state" {
+                        app.pause_shortcut.acknowledge();
+                        // A rejected request also acknowledges: release the
+                        // temporary cursor/input block even if no UI opened.
+                        let blocked = app.manager.lock().is_input_blocked();
+                        client_api::samp::inputs::show_cursor(blocked);
+                    }
                     let manager = app.manager.lock();
                     manager.trigger_event(&event, list);
                 }
@@ -489,6 +528,16 @@ pub fn mainloop() {
 
                     app.cef_ready = true;
                     crate::external::call_initialize();
+                }
+
+                Event::PauseShortcut => {
+                    if app.connected && app.pause_shortcut.enabled() {
+                        app.pause_shortcut.request(Instant::now());
+                        client_api::samp::inputs::show_cursor(true);
+                        if let Some(network) = app.network.as_mut() {
+                            network.send(Event::EmitEventOnServer("sampcef:pause".into(), "1".into()));
+                        }
+                    }
                 }
 
                 Event::AppendToObject(browser, object) => {
@@ -606,9 +655,31 @@ pub fn mainloop() {
 
 // TODO: Save key state. Mouse too?
 fn win_event(msg: UINT, wparam: WPARAM, lparam: LPARAM) -> bool {
+    // Synchronous messages from CEF/D3D must fall through to the previous
+    // WndProc, not borrow App again or wait on our own Manager mutex.
+    if MAINLOOP_ACTIVE.load(Ordering::Relaxed) { return false; }
     if let Some(app) = App::get() {
-        let mut manager = app.manager.lock();
+        let Some(mut manager) = app.manager.try_lock() else { return false; };
         let mut notify_key_down = false;
+
+        if wparam == VK_ESCAPE as usize && matches!(msg, WM_KEYDOWN | WM_KEYUP | WM_CHAR) {
+            use crate::pause_shortcut::EscapeAction;
+            let eligible = app.connected && app.cef_ready && app.window_focused
+                && !manager.is_input_blocked() && !manager.is_input_corrupted()
+                && !inputs::Input::is_active()
+                && !inputs::Dialog::get().is_some_and(|dialog| dialog.m_bIsActive != 0)
+                && !CMenuManager::is_menu_active();
+            let action = match msg {
+                WM_KEYDOWN => app.pause_shortcut.key_down(eligible, lparam & (1 << 30) != 0),
+                WM_KEYUP => app.pause_shortcut.key_up(),
+                _ if app.pause_shortcut.held() => EscapeAction::Consume,
+                _ => EscapeAction::Pass,
+            };
+            if action != EscapeAction::Pass {
+                if action == EscapeAction::Request { let _ = app.event_tx.send(Event::PauseShortcut); }
+                return true;
+            }
+        }
 
         match msg {
             WM_MOUSEMOVE => {
@@ -743,13 +814,22 @@ extern "stdcall" fn async_key_state(key: i32) -> u16 {
     if let Some(app) = App::get() {
         let result = app.keystate_hook.call(key);
 
+        if MAINLOOP_ACTIVE.load(Ordering::Relaxed) { return result; }
         if let Some(manager) = app.manager.try_lock() {
+            if key == VK_ESCAPE && app.pause_shortcut.enabled()
+                && app.connected && app.window_focused
+                && !inputs::Input::is_active()
+                && !inputs::Dialog::get().is_some_and(|dialog| dialog.m_bIsActive != 0)
+                && !CMenuManager::is_menu_active() {
+                return 0;
+            }
             if manager.is_input_blocked() {
                 return 0;
             } else {
                 return result;
             }
         }
+        return result; // Contention must not swallow all GTA keyboard input.
     }
 
     0

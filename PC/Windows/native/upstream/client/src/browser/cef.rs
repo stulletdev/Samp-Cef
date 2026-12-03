@@ -21,6 +21,17 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 static ROOT_CACHE_MUTEX: AtomicUsize = AtomicUsize::new(0);
 
+fn user_data_root(cef_dir: &Path) -> PathBuf {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    cef_dir.to_string_lossy().to_lowercase().hash(&mut hasher);
+    // Chromium bootstrap metadata must be writable without admin rights. Never
+    // put it under Program Files/the GTA directory. Browser cache_path stays
+    // empty; downloaded city assets are still served exclusively from RAM.
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Samp Cef").join("CEF").join(format!("{:016x}", hasher.finish()))
+}
+
 fn cache_mutex_name(cef_dir: &Path) -> Vec<u16> {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     cef_dir.to_string_lossy().to_lowercase().hash(&mut hasher);
@@ -31,13 +42,13 @@ fn cache_mutex_name(cef_dir: &Path) -> Vec<u16> {
 }
 
 fn select_root_cache_path(cef_dir: &Path) -> PathBuf {
+    let user_data = user_data_root(cef_dir);
     let mutex_name = cache_mutex_name(cef_dir);
     let mutex = unsafe { CreateMutexW(std::ptr::null_mut(), 0, mutex_name.as_ptr()) };
 
     if mutex.is_null() {
         tracing::error!("cannot create CEF cache ownership mutex");
-        return cef_dir
-            .join("user_data")
+        return user_data
             .join("instances")
             .join(std::process::id().to_string());
     }
@@ -46,12 +57,11 @@ fn select_root_cache_path(cef_dir: &Path) -> PathBuf {
     ROOT_CACHE_MUTEX.store(mutex as usize, Ordering::Release);
 
     if secondary_instance {
-        cef_dir
-            .join("user_data")
+        user_data
             .join("instances")
             .join(std::process::id().to_string())
     } else {
-        cef_dir.join("user_data")
+        user_data
     }
 }
 
@@ -105,6 +115,10 @@ impl App for DefaultApp {
 }
 
 pub fn initialize(event_tx: Sender<Event>) -> bool {
+    initialize_at(event_tx, crate::utils::cef_dir())
+}
+
+pub(super) fn initialize_at(event_tx: Sender<Event>, cef_dir: PathBuf) -> bool {
     let instance = unsafe { GetModuleHandleA(std::ptr::null()) };
     let main_args = cef_sys::cef_main_args_t {
         instance: instance as *mut _,
@@ -112,7 +126,6 @@ pub fn initialize(event_tx: Sender<Event>) -> bool {
 
     let mut settings = unsafe { std::mem::zeroed::<cef_sys::cef_settings_t>() };
 
-    let cef_dir = crate::utils::cef_dir();
     let root_cache_path = select_root_cache_path(&cef_dir);
 
     tracing::debug!(directory = %cef_dir.display(), "configuring CEF runtime");
@@ -122,7 +135,12 @@ pub fn initialize(event_tx: Sender<Event>) -> bool {
     let locales_dir_path =
         cef::types::string::into_cef_string(&cef_dir.join("locales").to_string_lossy());
     let resources_dir_path = cef::types::string::into_cef_string(&cef_dir.to_string_lossy());
-    let log_file = cef::types::string::into_cef_string(&cef_dir.join("cef.log").to_string_lossy());
+    if let Err(error) = std::fs::create_dir_all(&root_cache_path) {
+        tracing::error!(%error, path = %root_cache_path.display(), "CEF user data directory is not writable");
+        release_root_cache_mutex();
+        return false;
+    }
+    let log_file = cef::types::string::into_cef_string(&root_cache_path.join("cef.log").to_string_lossy());
     let root_cache_path = cef::types::string::into_cef_string(&root_cache_path.to_string_lossy());
 
     settings.size = std::mem::size_of::<cef_sys::cef_settings_t>();
@@ -169,6 +187,8 @@ pub fn create_browser(client: Arc<WebClient>, url: &str) {
 
     settings.size = std::mem::size_of::<cef_sys::cef_browser_settings_t>();
     settings.windowless_frame_rate = 60;
+    // Transparent OSR: only the UI elements paint; the game shows through.
+    settings.background_color = 0x00000000;
     settings.javascript_access_clipboard = cef_sys::cef_state_t::STATE_DISABLED;
     settings.javascript_dom_paste = cef_sys::cef_state_t::STATE_DISABLED;
     settings.remote_fonts = cef_sys::cef_state_t::STATE_ENABLED;
@@ -179,7 +199,10 @@ pub fn create_browser(client: Arc<WebClient>, url: &str) {
     let result =
         cef::browser::BrowserHost::create_browser(&window_info, Some(client), &url, &settings);
 
-    tracing::debug!(accepted = result, "CEF browser creation submitted");
+    tracing::info!(accepted = result, "CEF browser creation submitted");
+    if result == 0 {
+        tracing::error!("CEF rejected browser creation");
+    }
 }
 
 #[cfg(test)]
@@ -194,7 +217,7 @@ mod tests {
         ));
 
         let primary_path = select_root_cache_path(&cef_dir);
-        assert_eq!(primary_path, cef_dir.join("user_data"));
+        assert_eq!(primary_path, user_data_root(&cef_dir));
         release_root_cache_mutex();
 
         let mutex_name = cache_mutex_name(&cef_dir);
@@ -204,8 +227,7 @@ mod tests {
         let secondary_path = select_root_cache_path(&cef_dir);
         assert_eq!(
             secondary_path,
-            cef_dir
-                .join("user_data")
+            user_data_root(&cef_dir)
                 .join("instances")
                 .join(std::process::id().to_string())
         );

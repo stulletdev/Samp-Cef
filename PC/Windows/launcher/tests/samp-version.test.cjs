@@ -13,7 +13,7 @@ test('le a versao PE sem carregar samp.dll', () => {
   assert.equal(readFileVersion(fixture(0)), '0.3.7.0');
   assert.equal(readFileVersion(fixture(2)), '0.3.7.2');
 });
-test('R5 e R2 nao sao apresentados como suportados', () => {
+test('R5 sem fingerprint e R2 nao sao apresentados como suportados', () => {
   assert.deepEqual(describeVersion('0.3.7.5'), { version: '0.3.7.5', label: '0.3.7 R5', supported: false });
   assert.equal(describeVersion('0.3.7.1').supported, false);
   for (const version of ['0.3.7.0', '0.3.7.2', '0.3.8.0']) assert.equal(describeVersion(version).supported, true);

@@ -27,7 +27,7 @@ body {
   place-items: start center;
   min-height: 100vh;
   padding: 28px 0;
-  background: var(--bg);
+  background: transparent;
 }
 
 button { font-family: inherit; }

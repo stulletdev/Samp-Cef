@@ -71,7 +71,13 @@ pub type RwRenderStateSetFunction = extern "C" fn(state: u32, param: *mut ()) ->
 pub type RwRenderStateGetFunction = extern "C" fn(state: u32, param: *mut ()) -> bool;
 
 pub const RENDERSTATETEXTUREFILTER: u32 = 9;
+pub const RENDERSTATESRCBLEND: u32 = 10;
+pub const RENDERSTATEDESTBLEND: u32 = 11;
+pub const RENDERSTATEVERTEXALPHAENABLE: u32 = 12;
 pub const FILTERNEAREST: u32 = 1;
+pub const BLENDONE: u32 = 2;
+pub const BLENDSRCALPHA: u32 = 5;
+pub const BLENDINVSRCALPHA: u32 = 6;
 
 #[repr(C)]
 pub struct RwDevice {

@@ -35,6 +35,9 @@ pub fn begin() -> Option<u64> {
 }
 pub fn is_current(generation: u64) -> bool { GENERATION.load(Ordering::SeqCst) == generation }
 pub fn generation() -> u64 { GENERATION.load(Ordering::SeqCst) }
+pub fn has_asset(path: &str) -> bool {
+    store().lock().as_ref().is_some_and(|package| package.files.contains_key(path))
+}
 pub fn failed(generation: u64) { if is_current(generation) { ACTIVE.store(false, Ordering::SeqCst); } }
 pub fn install(generation: u64, package: Package) -> Option<String> {
     if !is_current(generation) { return None; }

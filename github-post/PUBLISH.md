@@ -1,6 +1,6 @@
 # Como publicar
 
-Não consegui publicar diretamente daqui: o diretório `D:\Samp Cef` **não é um repositório Git** e o `gh` está instalado, mas **sem login**. Abaixo está o passo a passo exato. Se você fizer o `gh auth login`, posso executar o restante.
+Publicação já realizada em https://github.com/stulletdev/Samp-Cef (Discussion #1 e Release `v0.1.0`). Abaixo está o passo a passo usado, para referência ou para atualizar o material no futuro.
 
 ## 0. O que vai para o GitHub
 
@@ -11,7 +11,7 @@ Não consegui publicar diretamente daqui: o diretório `D:\Samp Cef` **não é u
 | `github-post/README-root.md` | A mesma versão, com caminhos de imagem ajustados: **copie para a raiz como `README.md`**. |
 | `github-post/RELEASE-NOTES.md` | Corpo da Release `v0.1.0`. |
 | `github-post/SOCIAL.md` | Textos curtos para X, LinkedIn e Reddit. |
-| `github-post/assets/*.png` | Capturas desktop. Foram copiadas de `.impeccable/review/` para uma pasta versionável — a original está no `.gitignore`. **Não incluí captura de outra plataforma**, que não está pronta. |
+| `github-post/assets/*.png` | 6 capturas (launcher, interface dentro do GTA, chat JS→Pawn e menu de pausa). Copiadas de `.impeccable/review/`, que é gitignored, para uma pasta versionável. **Não incluí captura de outra plataforma**, que não está pronta. |
 
 Antes de commitar, confira o que será versionado. O `.gitignore` já exclui `downloads/`, `tools/toolchains/`, `tools/qa/node_modules/`, `PC/Windows/launcher/node_modules/`, `PC/Windows/dist/`, `PC/Windows/native/redist/`, `PC/Windows/native/packages/`, `PC/Windows/native/upstream/target/`, `PC/Windows/native/upstream/third_party/`, `GamemodeTest/server/` e `*.log`. Ou seja: fontes, docs, scripts e capturas entram; binários baixados e dependências não.
 
@@ -89,7 +89,7 @@ Pegue os textos de `github-post/SOCIAL.md` para X, LinkedIn e Reddit. Substitua 
 - [ ] `gh auth status` mostra a conta correta
 - [ ] `git status --short` sem binários/credenciais indevidos
 - [ ] `github-post/README-root.md` copiado para a raiz como `README.md`
-- [ ] Push concluído e README renderizando as três capturas
+- [ ] Push concluído e README renderizando as seis capturas
 - [ ] Discussion criada com `POST-DISCUSSION.md` (imagens com URL absoluta)
 - [ ] Release `v0.1.0` criada com `RELEASE-NOTES.md`
 - [ ] Textos de `SOCIAL.md` publicados com o link real

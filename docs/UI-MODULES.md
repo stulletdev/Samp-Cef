@@ -2,6 +2,8 @@
 
 Este documento descreve o sistema modular de UI da gamemode de testes. Ele é uma camada sobre o transporte CEF existente: o servidor continua sendo a única autoridade sobre regras, economia e permissões.
 
+Para um guia amplo com receitas prontas (HUD, loja, formulários, confirmação, mapa, painel admin, áudio, múltiplos painéis), veja [`CEF-GUIDE.md`](CEF-GUIDE.md).
+
 ## Estrutura
 
 ```text
@@ -16,9 +18,11 @@ GamemodeTest/
       hud/                    painel sem foco (/hud)
       scoreboard/             placar (/score)
       inventario/             slots clicáveis (/inv)
+      pausa/                  menu de Esc e AFK (/menu, /afk)
   include/
     sampcef.inc               API CEF upstream + helpers SC_Show/SC_Hide
     sampcef_ui.inc            API modular: show/send/hide, JSON, roteamento de ações
+    sampcef_pause.inc         estado AFK, recuperação e dados da pausa
   filterscripts/sampcef.pwn   ligação, comandos, dados de exemplo e handlers
 ```
 
@@ -122,6 +126,14 @@ Para listas: `SC_UI_ArrayBegin` / `SC_UI_ArrayAdd` / `SC_UI_ArrayEnd` e `SC_UI_J
 - Não use CDN, navegação externa, `eval`, formulários remotos nem caminhos absolutos. O manifesto aceita apenas os tipos de arquivo listados no servidor de recursos e limita o pacote a 256 arquivos / 64 MiB.
 - Reabrir o mesmo módulo usa uma query única na URL (`?_=n`) para forçar recarregamento e entregar dados novos. A consulta não altera o caminho validado pelo cliente nativo.
 - Se mover a API do filterscript para a gamemode, mova também `SC_UI_Init`, os `cef_subscribe` e os callbacks. Duas AMXs com o mesmo navegador quebram o estado.
+
+## Pausa e AFK
+
+Use `SCP_Show(playerid)` e `SCP_Close(playerid)` para abrir/fechar a pausa. Não abra `pausa` diretamente com `SC_UI_Show`: isso pularia o estado AFK e o controle de movimento no servidor. `GetPVarInt(playerid, "SampCef.AFK")` expõe o estado para a gamemode.
+
+O shell anuncia `sampcef:capabilities("pause-v1")` somente se o módulo existe no pacote. O Pawn habilita o Esc via `sampcef:pause:enable(1)`; o cliente ainda verifica que a página foi pré-carregada. Um Esc sem outra interface com foco envia `sampcef:pause("1")` ao Pawn, que aplica AFK e abre o módulo. Chats, diálogos e o menu nativo do GTA não são interceptados.
+
+O módulo envia ações `heartbeat` (a cada 4 segundos) e `resume` pelo canal modular autenticado pelo nome do módulo atual. `sampcef:pause:state(0)` ou `sampcef:hide` confirma a saída; o shell não fecha a pausa de forma otimista. O servidor libera o AFK se perder heartbeat por cerca de 15 segundos e limpa o estado em morte, spawn, desconexão ou descarregamento do filterscript. Adapte esses callbacks junto com a integração; não conceda invulnerabilidade com o AFK.
 
 ## Validação
 

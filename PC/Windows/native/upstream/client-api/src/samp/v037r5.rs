@@ -8,6 +8,8 @@ use std::net::{Ipv4Addr, SocketAddr};
 
 // R5-1: BlastHackNet/SAMP-API 6d4db99, not offsets borrowed from R3.
 pub const CNETGAME: usize = 0x26EB94;
+// GUI::RefDevice, SAMP-API R5-1 GUI.cpp (not the R3 address).
+pub const D3D_DEVICE: usize = 0x26EB40;
 pub const CINPUT: usize = 0x26EB84;
 pub const CGAME: usize = 0x26EBAC;
 pub const CGAME_SETCURSORMODE: usize = 0xA06F0;

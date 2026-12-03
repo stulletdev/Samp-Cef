@@ -4,6 +4,8 @@ Base de desenvolvimento para interfaces **HTML + CSS + JavaScript no SA-MP**, co
 
 ## Começar
 
+Se você está montando um servidor novo com esta gamemode, comece pelo **[Guia para criar um servidor](docs/COMO-CRIAR-SERVIDOR.md)** — ele explica cada peça, o passo a passo e o que trocar na cidade de testes. O resumo abaixo é para subir a cidade de testes rapidamente.
+
 1. Abra **`Iniciar-Servidor.bat`**. Deixe abertas as janelas do open.mp e dos recursos web.
 2. Abra **`Iniciar-Cliente.bat`**. Ele usa a versão completa indicada por `PC/Windows/dist/current-release.json`, em `dist/builds/release-…/SampCef-win32-x64/SampCef.exe`.
 3. Em **Configurações**, escolha sua pasta do GTA San Andreas com SA-MP instalado. Instale um **ASI Loader** compatível separadamente; o projeto não altera as DLLs originais do jogo.
@@ -53,6 +55,8 @@ Se o servidor estava aberto durante a compilação, feche-o e abra `Iniciar-Serv
 
 Essas opções ficam **somente na engrenagem**, no canto superior direito. Sem uma pasta válida, a tela mostra **GTA não conectado**. Cada tentativa de entrar em qualquer servidor apresenta uma notificação recomendando configurar a pasta; nunca abre o seletor ou as configurações automaticamente.
 
+Antes de abrir o jogo, o launcher grava o apelido e o caminho do GTA em `HKCU\Software\SAMP` (`PlayerName` e `gta_sa_exe`). O `samp.exe` ignora `-n` e sempre usa o nome do registro, por isso essa etapa é necessária para entrar com o nome configurado.
+
 ### SA-MP 0.3.7 R5 experimental e bloqueio do Windows
 
 O módulo suporta **SA-MP 0.3.7 R1, R3, 0.3.DL R1** e reconhece **uma build específica de 0.3.7 R5-1** (`samp.dll` com SHA-256 `b72b5dbe725f81864ca3f78bc7063bda56cc05fc7188af822fa7a754432553a2`). Os endereços e layouts dessa build vêm da referência SAMP-API R5-1 e são cobertos por testes de ABI; o suporte é **experimental** até a validação dentro do jogo. Qualquer outra DLL R5 continua bloqueada, assim como R2 e R4.
@@ -81,7 +85,17 @@ inventario/
 
 A pasta `cef/resources/shared` contém `ui.css` (tokens e componentes) e `ui.js` (ponte `SampCefUI`), incluídos pelos módulos com `../shared/...`. Ela **não** aparece como interface: só é registrado o diretório que possui `resource.json`.
 
-Módulos já incluídos: `welcome` (`/cef`), `hud` (`/hud`, sem foco, atualizado a cada segundo), `scoreboard` (`/score`) e `inventario` (`/inv`). Esc fecha o módulo ativo.
+Módulos já incluídos: `welcome` (`/cef`), `hud` (`/hud`, sem foco, atualizado a cada segundo), `scoreboard` (`/score`), `inventario` (`/inv`) e `pausa` (`Esc`, `/menu` ou `/afk`). Esc fecha interfaces com foco; durante o jogo, com o pacote atualizado e sem chat/diálogo aberto, abre a pausa.
+
+### Menu de pausa e AFK
+
+O menu **Pausa** mostra nome/ID, tempo em AFK, tempo da sessão, latência, jogadores e atalhos. **Voltar ao jogo** ou **Esc** solicita a saída do AFK; a interface só desaparece após confirmação do servidor.
+
+- O Pawn em `GamemodeTest/include/sampcef_pause.inc` é a autoridade do estado. `GetPVarInt(playerid, "SampCef.AFK")` permite à gamemode consultar o AFK.
+- O servidor bloqueia os controles enquanto o menu está aberto e restaura somente um bloqueio que o próprio menu aplicou. Não altera vida, colete ou invulnerabilidade; o mundo não pausa.
+- Morte, spawn, desconexão e descarregamento do filterscript limpam o estado. Se o menu parar de enviar heartbeat, o servidor sai do AFK após aproximadamente 15 segundos.
+- O atalho nativo é habilitado por uma negociação de capacidade (`pause-v1`) após o pré-carregamento. Sem cliente/pacote/servidor compatível, Esc mantém o comportamento normal do GTA. Falta de resposta à abertura libera o bloqueio local temporário após 2 segundos.
+- Para validar a UI sem abrir o GTA: `node tools/smoke-pause-menu.cjs`. O teste cobre teclado, timers, heartbeat, confirmação de saída, foco e layout mobile.
 
 Na integração Pawn, use a API em `GamemodeTest/include/sampcef_ui.inc`:
 
@@ -102,7 +116,7 @@ public SC_UI_Action(playerid, const module[], const action[], const payload[])
 
 Reinicie o serviço de recursos depois de editar os arquivos web e recompile o filterscript após mudanças em Pawn; reconecte para baixar o pacote atualizado. Os helpers são usados em `GamemodeTest/filterscripts/sampcef.pwn`, que mantém o estado de conexão e os callbacks. **Para mover a API à sua gamemode, mova também essa inicialização/callbacks e retire o filterscript**, evitando duas instâncias com o mesmo navegador. `SC_Ready` não é compartilhado entre AMXs.
 
-O protocolo completo, o contrato de mensagens e o passo a passo para criar outro módulo estão em [`docs/UI-MODULES.md`](docs/UI-MODULES.md).
+O contrato resumido e o passo a passo estão em [`docs/UI-MODULES.md`](docs/UI-MODULES.md). Para criar outros tipos de interface — HUD, placar, loja, formulários, confirmação, mapa, admin, áudio etc. — use o **[Guia completo de interfaces CEF](docs/CEF-GUIDE.md)**, com referência de APIs, cookbook, limites e solução de problemas.
 
 Use arquivos relativos. Scripts e estilos devem estar em arquivos, não em atributos/trechos inline. A política de segurança não permite CDN, páginas remotas, `eval`, formulários externos ou acesso aos arquivos do computador. Ampliações exigem revisão consciente do protocolo e da política.
 
@@ -142,6 +156,22 @@ node scripts/download-cef.mjs --output third_party/cef
 ```
 
 Depois, na raiz, execute **`Compilar-Cliente.bat`**. Ele compila cliente/plugin, gera o runtime e empacota o launcher. O download CEF usa SHA-256 fixado pelo upstream; não mistura binários antigos com o CEF moderno. A extração Windows usa 7-Zip e tar.
+
+Para validar o adaptador R5 sem abrir o jogo, informe a DLL explicitamente; o teste de fingerprint real fica ignorado quando o caminho não é fornecido:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build-native.ps1 -Test -R5DllPath "D:\caminho\do\GTA\samp.dll"
+```
+
+Ao atualizar o módulo CEF, clique novamente em **Instalar CEF** na engrenagem. Arquivos de builds anteriores do Samp Cef são substituídos; qualquer arquivo editado por você continua bloqueado e exige backup/remoção manual.
+
+### Travamento ao conectar / interface CEF ausente
+
+- Feche o GTA antes de atualizar o módulo. Feche também o launcher antigo antes de abrir `Iniciar-Cliente.bat`; uma janela já aberta continua usando a compilação anterior.
+- O serviço **Samp Cef - Recursos web** mantém uma fotografia dos recursos em RAM. Após editar HTML/CSS/JS, feche essa janela e reinicie o serviço. O manifesto em `http://127.0.0.1:7780/manifest.json` deve listar os módulos atuais, não apenas `welcome`.
+- O log do cliente fica em `<GTA>/cef_client.log`. Ele registra inicialização, instalação do hook Present, download, criação do navegador, status HTTP e primeiro frame. Pré-carregar o pacote sozinho não comprova que a interface foi renderizada.
+- Metadados de inicialização e `cef.log` ficam em `%LOCALAPPDATA%\Samp Cef\CEF\<identificador-da-instalação>`, fora de Program Files. Os arquivos web continuam em RAM; o cache de conteúdo dos navegadores é não persistente.
+- Teste isolado do CEF real, sem abrir o GTA: depois de `tools/build-native.ps1 -Test`, execute `node tools/smoke-native-cef.cjs`. Esse teste usa um serviço HTTP próprio, o esquema em RAM, HTML/JS, a bridge do renderer e um frame off-screen.
 
 Somente launcher:
 

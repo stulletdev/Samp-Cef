@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const { Settings, parseAddress, validateNickname } = require('./lib/settings.cjs');
 const { gameStatus, readPackage, installRuntime } = require('./lib/runtime.cjs');
 const { queryServer } = require('./lib/server-query.cjs');
+const { applySampSettings } = require('./lib/samp-registry.cjs');
 const { currentRuntime } = require('./lib/current-runtime.cjs');
 let window, settings, busy = false, lastLaunch = 0, activeQuery;
 if (!app.isPackaged && process.env.NODE_ENV === 'test' && process.env.SAMPCEF_TEST_USER_DATA) app.setPath('userData', process.env.SAMPCEF_TEST_USER_DATA);
@@ -62,7 +63,9 @@ function registerHandlers() {
     if (!status.cef) throw new Error('Instale o módulo CEF pela engrenagem (Configurações) antes de entrar na city.');
     if (!status.asiLoader) throw new Error('Instale um ASI Loader compatível com seu GTA. O launcher não sobrescreve DLLs do jogo.');
     const { host, port } = parseAddress(server.address);
-    const child = spawn(path.join(settings.data.gtaPath, 'samp.exe'), [host + ':' + port, '-n' + validateNickname(settings.data.nickname)], { cwd: settings.data.gtaPath, detached: true, stdio: 'ignore', shell: false });
+    // O samp.exe só lê o apelido e o caminho do GTA do registro; -n é ignorado.
+    await applySampSettings({ gtaPath: settings.data.gtaPath, nickname: validateNickname(settings.data.nickname) });
+    const child = spawn(path.join(settings.data.gtaPath, 'samp.exe'), [host + ':' + port], { cwd: settings.data.gtaPath, detached: true, stdio: 'ignore', shell: false });
     await new Promise((resolve, reject) => { child.once('spawn', resolve); child.once('error', reject); });
     child.unref(); lastLaunch = Date.now();
     settings.data.history = [id, ...settings.data.history.filter(v => v !== id)].slice(0, 30); await settings.save();

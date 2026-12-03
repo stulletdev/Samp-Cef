@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 const { Settings, parseAddress, validateNickname } = require('../lib/settings.cjs');
 const { safeRelative, installRuntime } = require('../lib/runtime.cjs');
 const { currentRuntime } = require('../lib/current-runtime.cjs');
+const { sampRegistryValues, applySampSettings } = require('../lib/samp-registry.cjs');
 const { buildPackage, createServer, safePath } = require('../../../../GamemodeTest/resource-server/server.cjs');
 const sha = body => crypto.createHash('sha256').update(body).digest('hex');
 
@@ -34,6 +35,29 @@ test('preferencias persistem e gravacoes concorrentes sao serializadas', async t
 test('preferencias invalidas nao derrubam o cliente', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sampcef-test-corrupt-')); t.after(() => fs.rm(dir, { recursive: true, force: true }));
   await fs.writeFile(path.join(dir, 'settings.json'), '{broken'); const settings = new Settings(dir); await settings.load(); assert.equal(settings.data.nickname, 'Jogador'); assert.ok(settings.warning);
+});
+test('apelido e caminho do GTA sao gravados no registro do SA-MP antes de abrir', async () => {
+  const values = sampRegistryValues('D:\\GTA', 'Jogador');
+  assert.deepEqual(values, { PlayerName: 'Jogador', gta_sa_exe: 'D:\\GTA\\gta_sa.exe' });
+  const calls = [];
+  const execFileImpl = (file, args, options, callback) => { calls.push({ file, args, options }); callback(null, 'OK', ''); };
+  const result = await applySampSettings({ gtaPath: 'D:\\GTA', nickname: 'Jogador', env: { SystemRoot: 'C:\\Windows' }, execFileImpl });
+  assert.equal(result.applied, true);
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.file, 'C:\\Windows\\System32\\reg.exe');
+    assert.equal(call.args[0], 'add'); assert.equal(call.args[1], 'HKCU\\Software\\SAMP');
+    assert.ok(call.args.includes('/f')); assert.equal(call.options.windowsHide, true);
+  }
+  assert.deepEqual(calls.map(c => c.args.slice(2, 4)), [['/v', 'PlayerName'], ['/v', 'gta_sa_exe']]);
+  assert.deepEqual(calls.map(c => c.args[7]), ['Jogador', 'D:\\GTA\\gta_sa.exe']);
+});
+test('modo de teste nunca altera o registro real e falha do reg.exe e reportada', async () => {
+  let called = false;
+  const guarded = await applySampSettings({ gtaPath: 'D:\\GTA', nickname: 'Jogador', env: { NODE_ENV: 'test' }, execFileImpl: () => { called = true; } });
+  assert.equal(guarded.applied, false); assert.equal(called, false);
+  const execFileImpl = (file, args, options, callback) => callback(new Error('falhou'), '', 'acesso negado');
+  await assert.rejects(applySampSettings({ gtaPath: 'D:\\GTA', nickname: 'Jogador', env: {}, execFileImpl }), /PlayerName.*acesso negado/);
 });
 test('runtime publicado e imutavel mesmo quando o apontador muda', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sampcef-test-pointer-')); t.after(() => fs.rm(dir, { recursive: true, force: true }));
@@ -65,6 +89,9 @@ test('instalacao verifica hashes e preserva outro mod', async t => {
 test('manifesto tem recursos, tamanhos e SHA256 consistentes', async () => {
   const bundle = await buildPackage(path.resolve(__dirname, '../../../../GamemodeTest/cef'));
   assert.equal(bundle.manifest.protocol, 1); assert.equal(bundle.manifest.resources.welcome.entry, 'resources/welcome/index.html');
+  assert.equal(bundle.manifest.resources.pausa.entry, 'resources/pausa/index.html');
+  assert.equal(bundle.manifest.resources.shared, undefined);
+  assert.ok(bundle.files.has('resources/shared/fonts/LICENSE.txt'));
   assert.ok(bundle.files.has('shell/resources.json'));
   let total = 0;
   for (const entry of bundle.manifest.files) { const data = bundle.files.get(entry.path).body; assert.equal(entry.size, data.length); assert.equal(entry.sha256, sha(data)); total += data.length; }

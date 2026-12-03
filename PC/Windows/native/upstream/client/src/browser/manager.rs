@@ -10,6 +10,7 @@ use cef_sys::{cef_event_flags_t, cef_key_event_t, cef_mouse_button_type_t, cef_m
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
+use parking_lot::Mutex;
 use std::time::{Duration, Instant};
 
 use winapi::um::winuser::{GetDoubleClickTime, GetSystemMetrics, SM_CXDOUBLECLK, SM_CYDOUBLECLK};
@@ -654,15 +655,15 @@ impl Manager {
         self.focused_queue.clear();
     }
 
-    pub fn initialize_cef(&mut self) {
-        if self.cef_running {
-            tracing::debug!("CEF runtime is already initialized");
-            return;
-        }
-
-        let initialized = crate::browser::cef::initialize(self.event_tx.clone());
-
-        self.cef_running = initialized;
+    pub fn initialize_cef(shared: &Arc<Mutex<Self>>) {
+        let event_tx = {
+            let manager = shared.lock();
+            if manager.cef_running { return; }
+            manager.event_tx.clone()
+        };
+        // Do not keep a Manager guard alive across CefInitialize (message pump).
+        let initialized = crate::browser::cef::initialize(event_tx);
+        shared.lock().cef_running = initialized;
         if !initialized {
             tracing::error!("CEF runtime initialization failed");
         }

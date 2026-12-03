@@ -115,15 +115,31 @@ impl BrowserHost {
             context_settings.size = std::mem::size_of::<cef_sys::cef_request_context_settings_t>();
             // No cache_path: isolated, non-persistent storage for this browser/session.
             let context = cef_sys::cef_request_context_create_context(&context_settings, std::ptr::null_mut());
-            if context.is_null() { return 0; }
+            if context.is_null() {
+                // Neither object has crossed the C API boundary yet.
+                if !factory.is_null() {
+                    if let Some(release) = (*factory).base.release { release(&mut (*factory).base); }
+                }
+                if !client_ptr.is_null() {
+                    if let Some(release) = (*client_ptr).base.release { release(&mut (*client_ptr).base); }
+                }
+                return 0;
+            }
             if !factory.is_null() {
                 if let Some(register) = (*context).register_scheme_handler_factory {
                     let scheme = CefString::new("sampcef"); let domain = CefString::new("");
+                    // CEF's CToCpp::Wrap consumes one passed reference. The
+                    // factory's initial reference is transferred here, not
+                    // borrowed. Releasing it again is a use-after-free on IO.
                     register(context, scheme.as_cef_string(), domain.as_cef_string(), factory);
+                } else {
+                    if let Some(release) = (*factory).base.release { release(&mut (*factory).base); }
                 }
-                if let Some(release) = (*factory).base.release { release(&mut (*factory).base); }
             }
-            let result = cef_sys::cef_browser_host_create_browser(
+            // Client and context also transfer one reference into CEF. Do not
+            // release the context after this asynchronous call: Chromium's UI
+            // thread still needs it to create the browser.
+            cef_sys::cef_browser_host_create_browser(
                 wnd_info,
                 client_ptr,
                 url.as_cef_string(),
@@ -131,9 +147,6 @@ impl BrowserHost {
                 std::ptr::null_mut(),
                 context,
             )
-            ;
-            if let Some(release) = (*context).base.base.release { release(&mut (*context).base.base); }
-            result
         }
     }
 

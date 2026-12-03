@@ -103,6 +103,7 @@ pub struct WebClient {
     callbacks: CallbackList,
     object_list: Mutex<HashSet<i32>>,
     windowless_frame_rate: AtomicI32,
+    first_paint: AtomicBool,
 }
 
 #[derive(Clone)]
@@ -123,7 +124,7 @@ impl LifespanHandler for WebClientRef {
 
         let hidden = self.0.hidden.load(Ordering::SeqCst);
 
-        tracing::debug!(browser = self.0.id, hidden, "CEF browser instance created");
+        tracing::info!(browser = self.0.id, hidden, "CEF browser instance created");
 
         self.0.hide(hidden);
     }
@@ -333,6 +334,9 @@ impl RenderHandler for WebClientRef {
         if self.0.closing.load(Ordering::SeqCst) || self.0.view.lock().is_empty() {
             return;
         }
+        if !self.0.first_paint.swap(true, Ordering::Relaxed) {
+            tracing::info!(browser = self.0.id, width, height, "CEF first frame received");
+        }
 
         let mut draw_data = self.0.draw_data.lock();
 
@@ -392,7 +396,7 @@ impl RenderHandler for WebClientRef {
 
 impl LoadHandler for WebClientRef {
     fn on_load_end(&self, _browser: Browser, frame: Frame, status_code: i32) {
-        tracing::trace!(
+        tracing::info!(
             browser = self.0.id,
             status = status_code,
             "browser load completed"
@@ -465,7 +469,7 @@ impl WebClient {
     ) -> Arc<WebClient> {
         let rect = crate::utils::client_rect();
 
-        tracing::trace!(
+        tracing::info!(
             width = rect[0],
             height = rect[1],
             "client viewport detected"
@@ -473,6 +477,7 @@ impl WebClient {
 
         let mut view = View::new();
         view.make_display(rect[0], rect[1]);
+        tracing::info!(browser = id, "overlay raster created");
 
         let client = WebClient {
             session_generation: crate::session::generation(),
@@ -490,6 +495,7 @@ impl WebClient {
             event_tx,
             id,
             windowless_frame_rate: AtomicI32::new(0),
+            first_paint: AtomicBool::new(false),
         };
 
         Arc::new(client)
@@ -517,6 +523,7 @@ impl WebClient {
             event_tx,
             id,
             windowless_frame_rate: AtomicI32::new(0),
+            first_paint: AtomicBool::new(false),
         };
 
         Arc::new(client)
@@ -550,11 +557,9 @@ impl WebClient {
 
                 view.make_active();
                 view.make_display(rect[0], rect[1]);
-
-                self.notify_was_resized();
             }
         }
-
+        if !self.is_extern() { self.notify_was_resized(); }
         self.restore_hide_status();
     }
 
@@ -562,13 +567,12 @@ impl WebClient {
     pub fn resize(&self, width: usize, height: usize) {
         let mut view = self.view.lock();
         view.resize(self.is_extern(), width, height);
+        drop(view);
         self.notify_was_resized();
     }
 
     fn notify_was_resized(&self) {
-        let browser = self.browser.lock();
-
-        if let Some(host) = browser.as_ref().map(|brw| brw.host()) {
+        if let Some(host) = self.browser().map(|brw| brw.host()) {
             host.was_resized();
         }
     }
@@ -658,9 +662,10 @@ impl WebClient {
 
         if let Some(host) = self.browser().map(|browser| browser.host()) {
             if hide {
-                let mut view = self.view.lock();
-                view.clear();
-
+                // on_after_created runs on CEF's UI thread, not GTA's D3D
+                // thread. Hidden clients are not drawn, so no raster clear is
+                // needed here. Never call CEF while holding the view mutex:
+                // WasHidden/WasResized may synchronously call view_rect.
                 host.was_hidden(true);
             } else {
                 host.was_hidden(false);

@@ -23,6 +23,13 @@ function hide() {
   bridge?.set_focus(false);
 }
 
+function requestClose() {
+  // AFK is authoritative on the server. Keep the pause UI visible until the
+  // server confirms resume; never hide it while leaving the player frozen.
+  if (currentName !== 'pausa') hide();
+  bridge?.emit('sampcef:close', '1');
+}
+
 // O indice ja esta no pacote em memoria. Nenhum recurso remoto e executado aqui.
 fetch('resources.json').then(r => {
   if (!r.ok) throw new Error('Indice indisponivel');
@@ -54,6 +61,9 @@ fetch('resources.json').then(r => {
   });
 
   bridge.on('sampcef:hide', hide);
+  bridge.on('sampcef:pause:state', active => {
+    if (Number(active) === 0 && currentName === 'pausa') hide();
+  });
 
   // Empurra dados para o modulo visivel sem reabrir a pagina (ex.: HUD a cada segundo).
   bridge.on('sampcef:data', data => {
@@ -67,6 +77,7 @@ fetch('resources.json').then(r => {
   });
 
   bridge.emit('sampcef:ready', '1');
+  if (Object.hasOwn(resources, 'pausa')) bridge.emit('sampcef:capabilities', 'pause-v1');
 }).catch(error => {
   fail('Falha no pacote CEF: ' + error.message);
   bridge?.emit('sampcef:error', 'index');
@@ -78,8 +89,7 @@ window.addEventListener('message', event => {
   if (!data || typeof data !== 'object') return;
 
   if (data.type === 'sampcef:close') {
-    hide();
-    bridge?.emit('sampcef:close', '1');
+    requestClose();
   } else if (data.type === 'sampcef:hello') {
     bridge?.emit('sampcef:hello', '1');
   } else if (data.type === 'sampcef:ui') {
@@ -96,7 +106,8 @@ window.addEventListener('message', event => {
 
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && visible) {
-    hide();
-    bridge?.emit('sampcef:close', '1');
+    if (event.repeat) return;
+    event.preventDefault();
+    requestClose();
   }
 });
