@@ -15,7 +15,7 @@ async function main() {
   const output = path.join(dist, 'builds', directory);
   const packages = await packager({ dir: launcher, name: 'SampCef', platform: 'win32', arch: 'x64', out: output, asar: true, icon: path.join(launcher, 'src/assets/icon.ico'), ignore: [/^\/tests(?:\/|$)/, /^\/node_modules\/\.cache(?:\/|$)/] });
   const app = packages[0];
-  const sources = ['main.cjs', 'preload.cjs', 'src/index.html', 'src/renderer.js', 'src/styles.css', ...(await fs.readdir(path.join(launcher, 'lib'))).filter(name => name.endsWith('.cjs')).map(name => 'lib/' + name)];
+  const sources = ['main.cjs', 'preload.cjs', 'discord-presence.json', 'src/index.html', 'src/renderer.js', 'src/styles.css', ...(await fs.readdir(path.join(launcher, 'lib'))).filter(name => name.endsWith('.cjs')).map(name => 'lib/' + name)];
   for (const file of sources) {
     if (!extractFile(path.join(app, 'resources/app.asar'), file).equals(await fs.readFile(path.join(launcher, file)))) throw new Error('Fonte alterado durante a compilação. Recompile: ' + file);
   }

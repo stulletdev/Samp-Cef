@@ -12,7 +12,9 @@ Se você está montando um servidor novo com esta gamemode, comece pelo **[Guia 
 4. Clique em **Instalar módulo CEF**, com o GTA fechado.
 5. Entre na cidade de testes `127.0.0.1:7777`. Use **`/cef`** e **`/fecharcef`**. O botão da interface demonstra JS → Pawn.
 
-**Distribua a pasta inteira do cliente**, não apenas o executável. O GTA, o SA-MP e o ASI Loader não estão incluídos. Não execute o launcher como administrador por padrão.
+Para instalar como aplicativo do Windows, use **`PC/Windows/dist/installer/SampCef-Setup-0.1.0.exe`**. Ele cria atalhos e registra a desinstalação em Aplicativos. Consulte o [guia do instalador](docs/INSTALADOR-WINDOWS.md).
+
+Na distribuição portátil, **distribua a pasta inteira do cliente**, não apenas o executável. O GTA, o SA-MP e o ASI Loader não estão incluídos. Não execute o launcher como administrador por padrão.
 
 ## O que está organizado
 
@@ -41,6 +43,8 @@ Samp Cef/
   PC/LInux/                 reservado; não implementado
 ```
 
+O launcher também suporta **Discord Rich Presence** (lobby, conectando e jogando no servidor escolhido). É necessário cadastrar um Application ID próprio no Discord; veja [`docs/DISCORD-RICH-PRESENCE.md`](docs/DISCORD-RICH-PRESENCE.md).
+
 O servidor é **open.mp**, compatível com clientes SA-MP. Foi baixado da distribuição oficial, incluindo a gamemode **GunGame**. Os fontes originais permanecem intactos; o filterscript `sampcef` adiciona o modo CEF sem misturar transporte e regras do jogo.
 
 ### Se apareceu ENOENT / icudtl.dat
@@ -52,6 +56,8 @@ O executável também é gerado em uma **nova pasta por compilação**. Somente 
 Se o servidor estava aberto durante a compilação, feche-o e abra `Iniciar-Servidor.bat` para aplicar o plugin de `pending-plugins`. O script não encerra processos automaticamente.
 
 ### Pasta do GTA e nome do jogador
+
+As preferências são salvas em **`Documentos\Samp Cef\settings.json`**, incluindo servidores, favoritos e histórico. As preferências antigas são migradas automaticamente no primeiro uso, sem substituir um arquivo já existente em Documentos.
 
 Essas opções ficam **somente na engrenagem**, no canto superior direito. Sem uma pasta válida, a tela mostra **GTA não conectado**. Cada tentativa de entrar em qualquer servidor apresenta uma notificação recomendando configurar a pasta; nunca abre o seletor ou as configurações automaticamente.
 

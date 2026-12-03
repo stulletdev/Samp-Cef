@@ -394,7 +394,7 @@ pub fn mainloop() {
                             if let Some(addr) = NetGame::get().addr() {
                                 let tx = app.event_tx.clone();
                                 std::thread::spawn(move || {
-                                    let result = crate::session::download(addr, generation);
+                                    let result = crate::session::download_with_retry(addr, generation);
                                     let _ = tx.send(Event::PackageReady { generation, id, hidden, focused, result });
                                 });
                             } else { crate::session::failed(generation); }

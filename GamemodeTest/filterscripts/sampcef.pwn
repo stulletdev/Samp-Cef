@@ -191,6 +191,12 @@ public SC_UI_Action(playerid, const module[], const action[], const payload[])
     {
         if (!strcmp(action, "heartbeat", true) && SCP_Afk[playerid]) SCP_Heartbeat[playerid] = gettime();
         if (!strcmp(action, "resume", true) || !strcmp(action, "close", true)) SCP_Close(playerid);
+        if (!strcmp(action, "setting", true))
+        {
+            new setting[20], value[20];
+            if (SC_UI_ReadString(payload, "setting", setting, sizeof(setting)) && SC_UI_ReadString(payload, "value", value, sizeof(value)))
+                SCP_SetPreference(playerid, setting, value);
+        }
         return 1;
     }
     if (!strcmp(action, "open", true))
@@ -244,7 +250,7 @@ public SC_OnReady(playerid, const arguments[])
     if (!IsPlayerConnected(playerid) || SC_Ready[playerid] || strcmp(arguments, "1")) return 1;
     SC_Ready[playerid] = true;
     SendClientMessage(playerid, 0x9CDDBAFF, "CEF pre-carregado. Os arquivos desta cidade ficam em memoria durante a sessao.");
-    OpenModule(playerid, MODULE_WELCOME);
+    SendClientMessage(playerid, 0x9CDDBAFF, "Use /menu ou Esc para abrir o painel de pausa sem esconder o jogo. Use /cef para o painel de boas-vindas.");
     return 1;
 }
 

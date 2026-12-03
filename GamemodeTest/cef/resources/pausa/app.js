@@ -4,6 +4,7 @@
   const byId = id => document.getElementById(id);
   const resume = byId('resume');
   const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+  const presets = Array.from(document.querySelectorAll('[data-setting="graphics"]'));
   let snapshot = { afk: 0, afkSeconds: 0, sessionSeconds: 0 };
   let receivedAt = performance.now(), pending = false, focused = false, retry;
   const count = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
@@ -29,6 +30,27 @@
     });
     if (focus) tab.focus();
   }
+  function sendSetting(setting, value) {
+    ui.send('setting', { setting: String(setting), value: String(value) });
+  }
+  function renderPreferences(data) {
+    const graphics = ['Desempenho', 'Equilibrado', 'Qualidade'].includes(data.graphics) ? data.graphics : 'Equilibrado';
+    presets.forEach(button => {
+      const selected = button.dataset.value === graphics;
+      button.setAttribute('aria-checked', String(selected));
+      button.classList.toggle('is-selected', selected);
+    });
+    const voipMode = data.voipMode === 'Radio' ? 'Radio' : 'Proximidade';
+    const voipKey = ['Z', 'B', 'Caps'].includes(data.voipKey) ? data.voipKey : 'Z';
+    const voipHud = Number(data.voipHud) !== 0;
+    byId('voip-mode').value = voipMode;
+    byId('voip-key').value = voipKey;
+    byId('voip-hud').checked = voipHud;
+    byId('voice-key-preview').textContent = voipKey;
+    byId('voice-preview-copy').textContent = voipHud
+      ? 'HUD pronto · aguardando plugin VOIP do servidor'
+      : 'HUD de voz oculto nesta sessão';
+  }
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => select(tab, false));
     tab.addEventListener('keydown', event => {
@@ -41,6 +63,10 @@
       event.preventDefault(); select(tabs[next], true);
     });
   });
+  presets.forEach(button => button.addEventListener('click', () => sendSetting('graphics', button.dataset.value)));
+  byId('voip-mode').addEventListener('change', event => sendSetting('voipMode', event.target.value));
+  byId('voip-key').addEventListener('change', event => sendSetting('voipKey', event.target.value));
+  byId('voip-hud').addEventListener('change', event => sendSetting('voipHud', event.target.checked ? '1' : '0'));
   resume.addEventListener('click', () => {
     if (pending || Number(snapshot.afk) !== 1) return;
     pending = true; resume.disabled = true;
@@ -66,6 +92,7 @@
     byId('ping').textContent = count(data.ping).toLocaleString('pt-BR');
     byId('afk-status').textContent = active ? 'Modo AFK ativo' : 'Retornando ao jogo';
     byId('session-mode').textContent = active ? 'AFK' : 'Ativo';
+    renderPreferences(data);
     resume.disabled = !active || pending;
     if (!pending) byId('feedback').textContent = active ? 'Voltar ao jogo desativa o AFK.' : 'Aguardando o servidor fechar o menu.';
     if (active && !focused) { resume.focus(); focused = true; }

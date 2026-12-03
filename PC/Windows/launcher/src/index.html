@@ -31,41 +31,82 @@
   <div class="landscape" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="titlebar">
-      <a class="brand" href="#home" aria-label="Samp Cef, início"><svg viewBox="0 0 38 40" aria-hidden="true"><path d="M25 3 5 27h12L10 37 33 12H20z" fill="currentColor"/></svg><span>Samp<span class="brand-light">Cef</span><small>Multiplayer, além do limite.</small></span></a>
-      <nav class="top-nav" aria-label="Navegação principal"><button class="active" data-view="home">Início</button><button data-view="servers">Servidores</button><button data-action="docs">Documentação <svg class="icon small"><use href="#i-arrow"/></svg></button></nav>
+      <a class="brand" href="#home" aria-label="SAMP CEF, início"><span class="brand-card" aria-hidden="true"><img src="assets/logo-mark.jpg" alt=""></span><span class="brand-name"><span class="brand-word"><strong>SAMP</strong><em>CEF</em></span><small>Multiplayer, além do limite.</small></span></a>
+      <nav class="top-nav" aria-label="Navegação principal"><button class="active" data-view="home">Início</button><button data-view="play">Jogar</button><button data-view="servers">Servidores</button><button data-view="favorites">Favoritos</button><button data-view="history">Histórico</button><button data-action="docs">Documentação <svg class="icon small"><use href="#i-arrow"/></svg></button></nav>
       <div class="titlebar-right"><span class="development"><span class="status-dot"></span> Versão de desenvolvimento</span><div class="profile"><span class="avatar" id="avatar">J</span><span id="profile-name">Jogador</span></div><button class="icon-button" data-action="settings" aria-label="Configurações" aria-haspopup="dialog" aria-controls="settings-dialog" title="Configurações: pasta do GTA e nome no jogo"><svg class="icon"><use href="#i-settings"/></svg></button><div class="window-controls"><button data-window="minimize" aria-label="Minimizar"><svg class="icon small"><use href="#i-minus"/></svg></button><button data-window="maximize" aria-label="Maximizar"><svg class="icon small"><use href="#i-square"/></svg></button><button class="window-close" data-window="close" aria-label="Fechar"><svg class="icon small"><use href="#i-close"/></svg></button></div></div>
     </header>
 
     <main class="layout">
       <div class="main-column">
-        <section class="launch-grid" aria-label="Acesso rápido">
-          <button class="play-tile" data-view="servers"><span class="play-icon"><svg class="icon"><use href="#i-play"/></svg></span><span><strong>Jogar</strong><small>Encontre seu lugar em San Andreas</small></span><svg class="icon play-arrow"><use href="#i-arrow"/></svg></button>
-          <div class="quick-links"><button data-view="favorites"><svg class="icon"><use href="#i-heart"/></svg>Favoritos <span id="favorite-count">0</span></button><button data-view="history"><svg class="icon"><use href="#i-clock"/></svg>Histórico<svg class="icon small"><use href="#i-arrow"/></svg></button></div>
-        </section>
-
         <section id="home-view">
+          <section class="launch-grid" aria-label="Acesso rápido">
+            <button class="play-tile" data-view="play"><span class="play-icon"><svg class="icon"><use href="#i-play"/></svg></span><span><strong>Jogar</strong><small>Abra sua central de entrada</small></span><svg class="icon play-arrow"><use href="#i-arrow"/></svg></button>
+            <div class="quick-links"><button data-view="favorites"><svg class="icon"><use href="#i-heart"/></svg>Favoritos <span id="favorite-count">0</span></button><button data-view="history"><svg class="icon"><use href="#i-clock"/></svg>Histórico<svg class="icon small"><use href="#i-arrow"/></svg></button></div>
+          </section>
           <div class="section-heading"><h1>Uma cidade. Infinitas histórias.</h1><span class="text-muted">Seu próximo destino</span></div>
           <article class="featured-server">
             <div class="feature-image" aria-hidden="true"></div>
-            <div class="feature-content"><div class="server-emblem" aria-hidden="true">SC<span>SA:MP</span></div><div class="feature-meta"><span class="tag">Servidor de desenvolvimento</span><span class="feature-language">Português · Brasil</span></div><h2>San Andreas,<br>do seu jeito.</h2><p>Seu servidor. Suas interfaces. Sua história.<br>Uma base para construir a próxima cidade.</p><div class="feature-actions"><button class="primary" id="featured-connect"><svg class="icon small"><use href="#i-play"/></svg>Entrar na cidade</button><button class="feature-favorite icon-button" id="featured-favorite" aria-label="Favoritar cidade de testes" aria-pressed="false"><svg class="icon"><use href="#i-heart"/></svg></button><span class="feature-address">127.0.0.1:7777</span></div></div>
+            <div class="feature-content"><div class="server-emblem" aria-hidden="true"><img src="assets/logo-mark.jpg" alt=""><span>SA:MP</span></div><div class="feature-meta"><span class="tag">Servidor de desenvolvimento</span><span class="feature-language">Português · Brasil</span></div><h2>San Andreas,<br>do seu jeito.</h2><p>Seu servidor. Suas interfaces. Sua história.<br>Uma base para construir a próxima cidade.</p><div class="feature-actions"><button class="primary" id="featured-connect"><svg class="icon small"><use href="#i-play"/></svg>Entrar na cidade</button><button class="feature-favorite icon-button" id="featured-favorite" aria-label="Favoritar cidade de testes" aria-pressed="false"><svg class="icon"><use href="#i-heart"/></svg></button><span class="feature-address">127.0.0.1:7777</span></div></div>
             <div class="feature-bottom"><span><span class="status-dot" id="featured-status-dot"></span><span id="featured-status">Consultando servidor…</span></span><span>HTML + CSS + JavaScript <svg class="icon small"><use href="#i-code"/></svg></span></div>
           </article>
           <div class="home-bottom"><button class="browse-card" data-view="servers"><svg class="icon"><use href="#i-server"/></svg><span><strong>Explore os servidores</strong><small>Sua próxima comunidade está por aí.</small></span><svg class="icon"><use href="#i-arrow"/></svg></button><button class="create-card" data-action="docs"><svg class="icon"><use href="#i-code"/></svg><span><strong>Crie sua cidade</strong><small>Comece pela gamemode de testes.</small></span><svg class="icon"><use href="#i-arrow"/></svg></button></div>
+          <section class="recent-section"><div class="section-heading"><h2>Pronto para começar?</h2><span class="text-muted">Tudo no seu computador</span></div><div class="getting-started"><div class="step-number"><svg class="icon"><use href="#i-folder"/></svg></div><div><h3 id="setup-title">GTA não conectado</h3><p id="setup-description">Configure a pasta do GTA e seu nome na engrenagem, no canto superior direito.</p></div></div></section>
         </section>
 
-        <section class="server-section" id="servers-view" hidden>
-          <div class="section-heading"><h1 id="list-title">Seus servidores</h1><button class="text-button" id="refresh"><svg class="icon small"><use href="#i-signal"/></svg>Atualizar</button></div>
+        <section class="tab-page" id="play-view" hidden>
+          <header class="play-hero">
+            <div class="play-hero-copy">
+              <span class="eyebrow">Cidade de testes <span class="eyebrow-dot"></span> 127.0.0.1:7777</span>
+              <h1>O sol se põe.<br><span>A cidade acende.</span></h1>
+              <p>Sua central de entrada. Conecte-se à cidade de testes ou escolha um novo destino para esta noite.</p>
+              <div class="play-hero-actions">
+                <button class="primary" id="play-connect"><svg class="icon small"><use href="#i-play"/></svg>Entrar na cidade</button>
+                <button class="secondary" data-view="servers">Escolher outro servidor</button>
+                <span class="play-live"><span class="status-dot" id="play-status-dot"></span><span id="play-status">Consultando servidor…</span></span>
+              </div>
+            </div>
+            <div class="play-hero-art" aria-hidden="true"><img src="assets/logo-mark.jpg" alt=""></div>
+          </header>
+          <div class="play-hub">
+            <button class="hub-card" data-view="favorites"><span class="hub-icon"><svg class="icon"><use href="#i-heart"/></svg></span><span class="hub-copy"><small>Sua coleção</small><strong>Favoritos</strong></span><span class="hub-count" id="play-favorites-count">0</span><svg class="icon hub-arrow"><use href="#i-arrow"/></svg></button>
+            <button class="hub-card" data-view="history"><span class="hub-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span class="hub-copy"><small>Últimas sessões</small><strong>Histórico</strong></span><span class="hub-count" id="play-history-count">0</span><svg class="icon hub-arrow"><use href="#i-arrow"/></svg></button>
+            <button class="hub-card" data-view="servers"><span class="hub-icon"><svg class="icon"><use href="#i-server"/></svg></span><span class="hub-copy"><small>Todas as cidades</small><strong>Servidores</strong></span><span class="hub-count" id="play-servers-count">0</span><svg class="icon hub-arrow"><use href="#i-arrow"/></svg></button>
+          </div>
+          <p class="tab-note"><svg class="icon small"><use href="#i-info"/></svg> O launcher só conecta. Pasta do GTA e nome no jogo ficam na engrenagem, no canto superior direito.</p>
+        </section>
+
+        <section class="server-section tab-page" id="servers-view" hidden>
+          <header class="page-head page-head--servers">
+            <div><span class="eyebrow">Todas as cidades</span><h1>Servidores</h1><p>Gerencie seus destinos, atualize o status e adicione novos endereços.</p></div>
+            <button class="text-button" id="refresh"><svg class="icon small"><use href="#i-signal"/></svg>Atualizar</button>
+          </header>
           <div class="list-toolbar"><label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Buscar por nome ou endereço" aria-label="Buscar servidor"></label><button class="secondary" data-action="add-server"><svg class="icon small"><use href="#i-plus"/></svg>Adicionar servidor</button></div>
           <div id="server-list" class="server-list"></div>
           <div id="empty-state" class="empty-state" hidden><svg class="icon"><use href="#i-server"/></svg><h2 id="empty-title">Nenhum servidor encontrado</h2><p id="empty-description">Tente outro nome ou adicione um endereço.</p><button class="secondary" data-action="add-server">Adicionar servidor</button></div>
         </section>
 
-        <section class="recent-section"><div class="section-heading"><h2>Pronto para começar?</h2><span class="text-muted">Tudo no seu computador</span></div><div class="getting-started"><div class="step-number"><svg class="icon"><use href="#i-folder"/></svg></div><div><h3 id="setup-title">GTA não conectado</h3><p id="setup-description">Configure a pasta do GTA e seu nome na engrenagem, no canto superior direito.</p></div></div></section>
+        <section class="tab-page" id="favorites-view" hidden>
+          <header class="page-head page-head--favorites">
+            <div><span class="eyebrow">Sua coleção</span><h1>Cidades favoritas</h1><p>Os destinos que você guardou para voltar quando quiser.</p></div>
+            <div class="page-count"><strong id="favorites-count">0</strong><span>salvas</span></div>
+          </header>
+          <div id="favorites-list" class="server-list"></div>
+          <div id="favorites-empty" class="empty-state" hidden><svg class="icon"><use href="#i-heart"/></svg><h2>Nenhuma cidade favoritada ainda</h2><p>Toque no coração de um servidor para guardá-lo nesta aba.</p><button class="secondary" data-view="servers">Explorar servidores</button></div>
+        </section>
+
+        <section class="tab-page" id="history-view" hidden>
+          <header class="page-head page-head--history">
+            <div><span class="eyebrow">Últimas sessões</span><h1>Histórico</h1><p>As cidades por onde você passou, prontas para uma nova visita.</p></div>
+            <div class="page-count"><strong id="history-count">0</strong><span>visitas</span></div>
+          </header>
+          <div id="history-list" class="server-list"></div>
+          <div id="history-empty" class="empty-state" hidden><svg class="icon"><use href="#i-clock"/></svg><h2>Sua história começa aqui</h2><p>As cidades iniciadas pelo launcher aparecem nesta aba.</p><button class="secondary" data-view="servers">Encontrar uma cidade</button></div>
+        </section>
       </div>
 
       <aside class="sidebar" aria-label="Informações do projeto">
         <section class="client-panel"><div class="panel-title"><h2>Seu cliente</h2><span class="version">v0.1.0</span></div><div class="client-status"><div class="client-mark"><svg class="icon"><use href="#i-download"/></svg></div><div><strong id="client-status-title">GTA não conectado</strong><p id="client-status-text">Configure a pasta do jogo na engrenagem.</p></div></div><div class="setup-checks"><div><span>GTA San Andreas</span><span id="check-game">Não conectado</span></div><div><span>SA-MP</span><span id="check-samp">Não verificado</span></div><div><span>Módulo CEF</span><span id="check-cef">Não instalado</span></div></div><p class="settings-hint"><svg class="icon small" aria-hidden="true"><use href="#i-settings"/></svg><span>Pasta do GTA e nome no jogo ficam nas configurações.</span></p></section>
-        <section class="news-panel"><div class="panel-title"><h2>Por dentro do Samp Cef</h2><span class="news-dot"></span></div><article class="news-item"><div class="news-author"><span class="mini-logo">SC</span><div><strong>Notas do projeto</strong><small>Primeira versão · Desenvolvimento</small></div></div><h3>Um novo jeito de criar no SA-MP.</h3><p>Interfaces web controladas pela gamemode e renderizadas no computador do jogador.</p><div class="news-visual"><svg class="icon"><use href="#i-code"/></svg><span>Seu código.<br><strong>Dentro do jogo.</strong></span><span class="code-languages">HTML<br>CSS<br>JS</span></div></article><article class="news-item compact"><div class="news-author"><span class="mini-logo muted">SC</span><div><strong>Recursos por cidade</strong><small>Como funciona</small></div></div><p>O cliente modificado baixa o pacote ao conectar e mantém os arquivos em memória apenas durante a sessão.</p><button class="text-button" data-action="docs">Conheça a estrutura<svg class="icon small"><use href="#i-arrow"/></svg></button></article><div class="independent-note"><svg class="icon small"><use href="#i-info"/></svg><p>Projeto independente. Sem vínculo com Rockstar Games, SA-MP ou Cfx.re.</p></div></section>
+        <section class="news-panel"><div class="panel-title"><h2>Por dentro do Samp Cef</h2><span class="news-dot"></span></div><article class="news-item"><div class="news-author"><span class="mini-logo"><img src="assets/logo-mark.jpg" alt=""></span><div><strong>Notas do projeto</strong><small>Primeira versão · Desenvolvimento</small></div></div><h3>Um novo jeito de criar no SA-MP.</h3><p>Interfaces web controladas pela gamemode e renderizadas no computador do jogador.</p><div class="news-visual"><svg class="icon"><use href="#i-code"/></svg><span>Seu código.<br><strong>Dentro do jogo.</strong></span><span class="code-languages">HTML<br>CSS<br>JS</span></div></article><article class="news-item compact"><div class="news-author"><span class="mini-logo muted"><img src="assets/logo-mark.jpg" alt=""></span><div><strong>Recursos por cidade</strong><small>Como funciona</small></div></div><p>O cliente modificado baixa o pacote ao conectar e mantém os arquivos em memória apenas durante a sessão.</p><button class="text-button" data-action="docs">Conheça a estrutura<svg class="icon small"><use href="#i-arrow"/></svg></button></article><div class="independent-note"><svg class="icon small"><use href="#i-info"/></svg><p>Projeto independente. Sem vínculo com Rockstar Games, SA-MP ou Cfx.re.</p></div></section>
       </aside>
     </main>
     <footer class="app-footer"><span><span class="status-dot"></span> Samp Cef <span class="footer-divider">/</span> Windows x64 · GTA x86</span><span id="footer-state">Interfaces locais. Novas possibilidades.</span><button data-action="docs">Documentação <svg class="icon small"><use href="#i-arrow"/></svg></button></footer>

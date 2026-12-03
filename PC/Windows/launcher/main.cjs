@@ -1,18 +1,47 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, session } = require('electron');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs/promises');
 const { Settings, parseAddress, validateNickname } = require('./lib/settings.cjs');
 const { gameStatus, readPackage, installRuntime } = require('./lib/runtime.cjs');
 const { queryServer } = require('./lib/server-query.cjs');
 const { applySampSettings } = require('./lib/samp-registry.cjs');
 const { currentRuntime } = require('./lib/current-runtime.cjs');
-let window, settings, busy = false, lastLaunch = 0, activeQuery;
+const { DiscordPresence, loadDiscordPresenceConfig } = require('./lib/discord-presence.cjs');
+let window, settings, discordPresence, gameMonitor, gameMonitorGeneration = 0, busy = false, lastLaunch = 0, activeQuery;
 if (!app.isPackaged && process.env.NODE_ENV === 'test' && process.env.SAMPCEF_TEST_USER_DATA) app.setPath('userData', process.env.SAMPCEF_TEST_USER_DATA);
 // No pacote distribuido, o runtime fica ao lado do executavel, nunca dentro do ASAR.
 const packageDir = () => app.isPackaged ? path.join(path.dirname(app.getPath('exe')), 'native-runtime') : currentRuntime(path.resolve(__dirname, '../native'));
 const ok = data => ({ ok: true, data });
+function gameIsRunning() {
+  return new Promise(resolve => {
+    execFile('tasklist.exe', ['/FI', 'IMAGENAME eq gta_sa.exe', '/NH', '/FO', 'CSV'], { windowsHide: true, timeout: 5000 }, (error, stdout) => {
+      resolve(!error && /"gta_sa\.exe"/i.test(stdout));
+    });
+  });
+}
+function monitorGame(server) {
+  if (gameMonitor) clearInterval(gameMonitor);
+  const generation = ++gameMonitorGeneration;
+  const started = Date.now(); let seen = false, checking = false;
+  const check = async () => {
+    if (checking) return;
+    checking = true;
+    const running = await gameIsRunning();
+    checking = false;
+    if (generation !== gameMonitorGeneration) return;
+    if (running && !seen) { seen = true; discordPresence?.playing(server); }
+    else if (!running && seen) {
+      clearInterval(gameMonitor); gameMonitor = null; gameMonitorGeneration++; discordPresence?.lobby();
+    } else if (!running && Date.now() - started > 30000) {
+      clearInterval(gameMonitor); gameMonitor = null; gameMonitorGeneration++; discordPresence?.lobby();
+    }
+  };
+  gameMonitor = setInterval(check, 2500);
+  gameMonitor.unref?.();
+  check();
+}
 function handle(channel, handler) {
   ipcMain.handle(channel, async (event, data) => {
     if (event.sender !== window?.webContents || event.senderFrame !== window.webContents.mainFrame) return { ok: false, error: 'Origem não autorizada.' };
@@ -65,9 +94,12 @@ function registerHandlers() {
     const { host, port } = parseAddress(server.address);
     // O samp.exe só lê o apelido e o caminho do GTA do registro; -n é ignorado.
     await applySampSettings({ gtaPath: settings.data.gtaPath, nickname: validateNickname(settings.data.nickname) });
+    discordPresence?.connecting(server);
     const child = spawn(path.join(settings.data.gtaPath, 'samp.exe'), [host + ':' + port], { cwd: settings.data.gtaPath, detached: true, stdio: 'ignore', shell: false });
-    await new Promise((resolve, reject) => { child.once('spawn', resolve); child.once('error', reject); });
+    try { await new Promise((resolve, reject) => { child.once('spawn', resolve); child.once('error', reject); }); }
+    catch (error) { discordPresence?.lobby(); throw error; }
     child.unref(); lastLaunch = Date.now();
+    monitorGame(server);
     settings.data.history = [id, ...settings.data.history.filter(v => v !== id)].slice(0, 30); await settings.save();
     return { message: 'SA-MP iniciado. O pré-carregamento começa após a conexão CEF com a cidade.' };
   });
@@ -90,7 +122,18 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.focus(); } });
   app.whenReady().then(async () => {
-    settings = new Settings(app.getPath('userData')); await settings.load(); registerHandlers();
+    const testMode = !app.isPackaged && process.env.NODE_ENV === 'test' && process.env.SAMPCEF_TEST_USER_DATA;
+    const preferencesDir = testMode ? app.getPath('userData') : path.join(app.getPath('documents'), 'Samp Cef');
+    settings = new Settings(preferencesDir);
+    await settings.load(testMode ? undefined : app.getPath('userData'));
+    if (!settings.warning) await settings.save();
+    const discordConfig = await loadDiscordPresenceConfig(path.join(__dirname, 'discord-presence.json'));
+    discordPresence = new DiscordPresence(discordConfig);
+    discordPresence.lobby();
+    discordPresence.start();
+    if (!discordPresence.enabled) console.info('[Discord] Rich Presence desativado: configure clientId em discord-presence.json.');
+    app.setAppUserModelId('SampCef.Launcher');
+    registerHandlers();
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     window = new BrowserWindow({ width: 1440, height: 940, minWidth: 980, minHeight: 700, frame: false, backgroundColor: '#141923', show: false, title: 'Samp Cef', icon: path.join(__dirname, 'src/assets/icon.ico'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, nodeIntegration: false, contextIsolation: true, webSecurity: true, devTools: !app.isPackaged } });
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -98,5 +141,6 @@ else {
     window.once('ready-to-show', () => window.show());
     await window.loadFile(path.join(__dirname, 'src/index.html'));
   }).catch(error => { dialog.showErrorBox('Samp Cef', error.message); app.quit(); });
+  app.on('before-quit', () => { gameMonitorGeneration++; if (gameMonitor) clearInterval(gameMonitor); discordPresence?.stop(); });
   app.on('window-all-closed', () => app.quit());
 }

@@ -3,8 +3,8 @@
 
 .hud__stats .ui-row { padding: 6px 0; }
 
-#health-bar { background: #89c7a6; }
-#armour-bar { background: #ffc0d4; }
+#health-bar { background: linear-gradient(90deg, #2fbd86, #7ee0b0); }
+#armour-bar { background: linear-gradient(90deg, #ff9a4d, #ff2f86); }
 
 @media (min-width: 520px) {
   .hud__stats { grid-template-columns: 1fr 1fr; }

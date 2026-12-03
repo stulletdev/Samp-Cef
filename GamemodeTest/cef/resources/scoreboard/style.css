@@ -3,7 +3,7 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   overflow: hidden;
-  background: rgba(23, 28, 39, .72);
+  background: rgba(31, 8, 28, .8);
 }
 
 .board__head,
@@ -21,8 +21,8 @@
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--muted);
-  background: rgba(255, 255, 255, .03);
+  color: #ffa8c6;
+  background: linear-gradient(90deg, rgba(255, 47, 134, .14), rgba(255, 154, 77, .07));
 }
 
 .board__head span:not(:first-child),

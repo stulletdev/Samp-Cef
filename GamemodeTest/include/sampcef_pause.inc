@@ -10,6 +10,19 @@ new bool:SCP_Afk[MAX_PLAYERS];
 new bool:SCP_OwnFreeze[MAX_PLAYERS];
 new bool:SCP_Capable[MAX_PLAYERS];
 new SCP_Started[MAX_PLAYERS], SCP_Heartbeat[MAX_PLAYERS], SCP_Joined[MAX_PLAYERS];
+new SCP_GraphicsPreset[MAX_PLAYERS][16];
+new SCP_VoipMode[MAX_PLAYERS][16];
+new SCP_VoipKey[MAX_PLAYERS][8];
+new bool:SCP_VoipHud[MAX_PLAYERS];
+
+stock SCP_SetDefaults(playerid)
+{
+    format(SCP_GraphicsPreset[playerid], sizeof(SCP_GraphicsPreset[]), "Equilibrado");
+    format(SCP_VoipMode[playerid], sizeof(SCP_VoipMode[]), "Proximidade");
+    format(SCP_VoipKey[playerid], sizeof(SCP_VoipKey[]), "Z");
+    SCP_VoipHud[playerid] = true;
+    return 1;
+}
 
 stock SCP_SendState(playerid)
 {
@@ -46,6 +59,7 @@ stock SCP_Reset(playerid, bool:restore = true)
     SCP_Leave(playerid, restore);
     SCP_Capable[playerid] = false;
     SCP_Joined[playerid] = gettime();
+    SCP_SetDefaults(playerid);
     return 1;
 }
 
@@ -62,6 +76,10 @@ stock SCP_BuildData(playerid, buffer[], size)
     SC_UI_JsonAddInt(buffer, size, "sessionSeconds", now - SCP_Joined[playerid]);
     SC_UI_JsonAddInt(buffer, size, "afkSeconds", SCP_Afk[playerid] ? now - SCP_Started[playerid] : 0);
     SC_UI_JsonAddInt(buffer, size, "afk", _:SCP_Afk[playerid]);
+    SC_UI_JsonAddString(buffer, size, "graphics", SCP_GraphicsPreset[playerid]);
+    SC_UI_JsonAddString(buffer, size, "voipMode", SCP_VoipMode[playerid]);
+    SC_UI_JsonAddString(buffer, size, "voipKey", SCP_VoipKey[playerid]);
+    SC_UI_JsonAddInt(buffer, size, "voipHud", _:SCP_VoipHud[playerid]);
     SC_UI_JsonEnd(buffer, size);
 }
 
@@ -93,4 +111,36 @@ stock SCP_Close(playerid)
 {
     SCP_Leave(playerid);
     return SC_UI_Hide(playerid);
+}
+
+// Preferences are session-scoped UI preferences. They never modify GTA's own
+// graphics files or claim to activate a voice plugin that the city did not load.
+stock SCP_SetPreference(playerid, const setting[], const value[])
+{
+    if (!strcmp(setting, "graphics", true))
+    {
+        if (strcmp(value, "Desempenho", true) && strcmp(value, "Equilibrado", true) && strcmp(value, "Qualidade", true)) return 0;
+        strmid(SCP_GraphicsPreset[playerid], value, 0, strlen(value), sizeof(SCP_GraphicsPreset[]));
+    }
+    else if (!strcmp(setting, "voipMode", true))
+    {
+        if (strcmp(value, "Proximidade", true) && strcmp(value, "Radio", true)) return 0;
+        strmid(SCP_VoipMode[playerid], value, 0, strlen(value), sizeof(SCP_VoipMode[]));
+    }
+    else if (!strcmp(setting, "voipKey", true))
+    {
+        if (strcmp(value, "Z", true) && strcmp(value, "B", true) && strcmp(value, "Caps", true)) return 0;
+        strmid(SCP_VoipKey[playerid], value, 0, strlen(value), sizeof(SCP_VoipKey[]));
+    }
+    else if (!strcmp(setting, "voipHud", true))
+    {
+        if (strcmp(value, "0") && strcmp(value, "1")) return 0;
+        SCP_VoipHud[playerid] = !strcmp(value, "1");
+    }
+    else return 0;
+
+    new buffer[SC_UI_DATA_SIZE];
+    SCP_BuildData(playerid, buffer, sizeof(buffer));
+    SC_UI_Send(playerid, buffer);
+    return 1;
 }

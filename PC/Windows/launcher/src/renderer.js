@@ -44,29 +44,49 @@ function updateState(data) {
   const favorite = data.favorites.includes('local'); $('#featured-favorite').setAttribute('aria-pressed', favorite); $('#featured-favorite').setAttribute('aria-label', favorite ? 'Remover cidade de testes dos favoritos' : 'Favoritar cidade de testes');
   renderList();
 }
+const views = ['home', 'play', 'servers', 'favorites', 'history'];
 function showView(view) {
-  currentView = view; $('#home-view').hidden = view !== 'home'; $('#servers-view').hidden = view === 'home';
-  $('#list-title').textContent = ({ servers: 'Seus servidores', favorites: 'Seus favoritos', history: 'Jogou recentemente' })[view] || 'Seus servidores';
-  document.querySelectorAll('.top-nav [data-view]').forEach(button => { button.classList.toggle('active', button.dataset.view === view || button.dataset.view === 'servers' && ['favorites', 'history'].includes(view)); });
+  if (!views.includes(view)) view = 'home';
+  currentView = view;
+  for (const name of views) $('#' + name + '-view').hidden = name !== view;
+  document.querySelectorAll('.top-nav [data-view]').forEach(button => { button.classList.toggle('active', button.dataset.view === view); });
   renderList();
+}
+function serverRow(server) {
+  const status = query[server.id]; const row = text('article', '', 'server-row');
+  row.append(text('div', server.id === 'local' ? 'SC' : server.name.slice(0, 2).toUpperCase(), 'row-logo'));
+  const info = text('div', '', 'row-info'); info.append(text('h2', server.name), text('p', server.address));
+  const meta = text('div', '', 'row-meta'); const players = text('span', ''); players.append(icon('users'), document.createTextNode(status?.online ? `${status.players}/${status.maxPlayers} jogadores` : status ? 'Servidor offline' : 'Consultando…'));
+  const ping = text('span', ''); ping.append(icon('signal'), document.createTextNode(status?.online ? `${status.ping} ms` : '—')); meta.append(players, ping); info.append(meta); row.append(info);
+  const favorite = text('button', '', 'icon-button row-favorite'); const saved = state.favorites.includes(server.id); favorite.setAttribute('aria-label', (saved ? 'Remover dos favoritos: ' : 'Favoritar: ') + server.name); favorite.setAttribute('aria-pressed', saved); favorite.append(icon('heart')); favorite.addEventListener('click', () => toggleFavorite(server.id));
+  const connect = text('button', 'Conectar', 'primary'); connect.addEventListener('click', () => connectTo(server.id, connect)); row.append(favorite, connect); return row;
+}
+function fillList(container, servers, empty) {
+  container.replaceChildren();
+  if (empty) empty.hidden = servers.length > 0;
+  for (const server of servers) container.append(serverRow(server));
 }
 function renderList() {
   const term = $('#search').value.trim().toLocaleLowerCase('pt-BR');
-  let servers = state.servers.filter(s => (s.name + ' ' + s.address).toLocaleLowerCase('pt-BR').includes(term));
-  if (currentView === 'favorites') servers = servers.filter(s => state.favorites.includes(s.id));
-  if (currentView === 'history') servers = state.history.map(id => servers.find(s => s.id === id)).filter(Boolean);
-  $('#server-list').replaceChildren(); $('#empty-state').hidden = servers.length > 0;
-  $('#empty-title').textContent = currentView === 'history' ? 'Sua história começa aqui.' : currentView === 'favorites' ? 'Guarde suas cidades favoritas.' : 'Nenhum servidor encontrado';
-  $('#empty-description').textContent = currentView === 'history' ? 'Os servidores iniciados pelo launcher aparecem aqui.' : currentView === 'favorites' ? 'Use o coração ao lado de um servidor para salvá-lo.' : 'Tente outro nome ou adicione um endereço.';
-  for (const server of servers) {
-    const status = query[server.id]; const row = text('article', '', 'server-row');
-    row.append(text('div', server.id === 'local' ? 'SC' : server.name.slice(0, 2).toUpperCase(), 'row-logo'));
-    const info = text('div', '', 'row-info'); info.append(text('h2', server.name), text('p', server.address));
-    const meta = text('div', '', 'row-meta'); const players = text('span', ''); players.append(icon('users'), document.createTextNode(status?.online ? `${status.players}/${status.maxPlayers} jogadores` : status ? 'Servidor offline' : 'Consultando…'));
-    const ping = text('span', ''); ping.append(icon('signal'), document.createTextNode(status?.online ? `${status.ping} ms` : '—')); meta.append(players, ping); info.append(meta); row.append(info);
-    const favorite = text('button', '', 'icon-button row-favorite'); const saved = state.favorites.includes(server.id); favorite.setAttribute('aria-label', (saved ? 'Remover dos favoritos: ' : 'Favoritar: ') + server.name); favorite.setAttribute('aria-pressed', saved); favorite.append(icon('heart')); favorite.addEventListener('click', () => toggleFavorite(server.id));
-    const connect = text('button', 'Conectar', 'primary'); connect.addEventListener('click', () => connectTo(server.id, connect)); row.append(favorite, connect); $('#server-list').append(row);
+  const all = state.servers;
+  const favorites = all.filter(s => state.favorites.includes(s.id));
+  const history = state.history.map(id => all.find(s => s.id === id)).filter(Boolean);
+  const lists = [
+    ['servers', '#server-list', '#empty-state', all.filter(s => (s.name + ' ' + s.address).toLocaleLowerCase('pt-BR').includes(term))],
+    ['favorites', '#favorites-list', '#favorites-empty', favorites],
+    ['history', '#history-list', '#history-empty', history]
+  ];
+  for (const [view, list, empty, servers] of lists) {
+    const container = $(list);
+    if (view !== currentView) { container.replaceChildren(); $(empty).hidden = true; continue; }
+    fillList(container, servers, $(empty));
   }
+  $('#favorite-count').textContent = state.favorites.length;
+  $('#favorites-count').textContent = state.favorites.length;
+  $('#history-count').textContent = history.length;
+  $('#play-favorites-count').textContent = state.favorites.length;
+  $('#play-history-count').textContent = history.length;
+  $('#play-servers-count').textContent = all.length;
 }
 async function toggleFavorite(id) { try { updateState(await call('favorite', id)); } catch (error) { toast(error.message, true); } }
 async function connectTo(id, button) {
@@ -87,8 +107,11 @@ async function refresh() {
   if (querying) return; querying = true; $('#refresh').disabled = true;
   try {
     query = await call('query'); renderList();
-    const local = query.local; $('#featured-status').textContent = local?.online ? `${local.players}/${local.maxPlayers} jogadores · ${local.ping} ms` : 'Servidor local offline';
-    $('#featured-status-dot').style.backgroundColor = local?.online ? 'var(--green)' : '#a5adbd';
+    const local = query.local;
+    const label = local?.online ? `${local.players}/${local.maxPlayers} jogadores · ${local.ping} ms` : 'Servidor local offline';
+    const color = local?.online ? 'var(--green)' : '#c79bad';
+    $('#featured-status').textContent = label; $('#play-status').textContent = label;
+    $('#featured-status-dot').style.backgroundColor = color; $('#play-status-dot').style.backgroundColor = color;
   } catch (error) { toast(error.message, true); }
   finally { querying = false; $('#refresh').disabled = false; }
 }
@@ -104,6 +127,7 @@ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('c
 document.querySelectorAll('[data-window]').forEach(button => button.addEventListener('click', async () => { try { await call('window', button.dataset.window); } catch (error) { toast(error.message, true); } }));
 $('#featured-favorite').addEventListener('click', () => toggleFavorite('local'));
 $('#featured-connect').addEventListener('click', event => connectTo('local', event.currentTarget));
+$('#play-connect').addEventListener('click', event => connectTo('local', event.currentTarget));
 $('#search').addEventListener('input', renderList); $('#refresh').addEventListener('click', refresh);
 $('#choose-game').addEventListener('click', async () => { try { updateState(await call('chooseGame')); $('#settings-feedback').textContent = ''; } catch (error) { $('#settings-feedback').textContent = error.message; } });
 $('#save-nickname').addEventListener('click', async () => { try { updateState(await call('saveNickname', $('#nickname').value)); $('#settings-feedback').textContent = 'Nome salvo.'; } catch (error) { $('#settings-feedback').textContent = error.message; } });

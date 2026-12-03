@@ -31,7 +31,9 @@ async function main() {
       await page.locator('#toast').evaluate(element => { element.hidden = true; });
     }
     await page.locator('.top-nav [data-view=servers]').click();
-    await page.locator('.server-row .primary').first().click();
+    await page.waitForSelector('#servers-view:not([hidden])');
+    assert.equal(await page.locator('#home-view').evaluate(element => element.hidden), true);
+    await page.locator('#server-list .server-row .primary').first().click();
     await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('pasta do GTA'));
     assert.equal(await page.locator('#settings-dialog').evaluate(element => element.open), false);
     assert.equal(await app.evaluate(() => global.__folderDialogCalls), 0);
@@ -57,9 +59,18 @@ async function main() {
     await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('R5'));
     assert.equal(await page.locator('#settings-dialog').evaluate(element => element.open), false);
     await page.screenshot({ path: path.join(root, '.impeccable/review/samp-incompatible.png'), fullPage: true });
-    await page.locator('[data-view=favorites]').click(); await page.waitForSelector('#empty-state:not([hidden])');
-    await page.locator('.top-nav [data-view=servers]').click(); await page.locator('.row-favorite').click(); await page.waitForFunction(() => document.querySelector('#favorite-count').textContent === '1');
-    await page.locator('[data-action=add-server]').first().click(); await page.locator('#server-name').fill('Servidor de teste'); await page.locator('#server-address').fill('127.0.0.1:7778'); await page.locator('#add-server-form [type=submit]').click(); await page.waitForFunction(() => document.querySelectorAll('.server-row').length === 2);
+    await page.locator('.top-nav [data-view=favorites]').click(); await page.waitForSelector('#favorites-view:not([hidden])'); await page.waitForSelector('#favorites-empty:not([hidden])');
+    await page.locator('.top-nav [data-view=history]').click(); await page.waitForSelector('#history-view:not([hidden])'); await page.waitForSelector('#history-empty:not([hidden])');
+    assert.equal(await page.locator('#favorites-view').evaluate(element => element.hidden), true);
+    await page.locator('.top-nav [data-view=servers]').click(); await page.locator('#server-list .row-favorite').click(); await page.waitForFunction(() => document.querySelector('#favorite-count').textContent === '1');
+    await page.locator('.top-nav [data-view=favorites]').click(); await page.waitForSelector('#favorites-list .server-row'); assert.equal(await page.locator('#favorites-list .server-row').count(), 1);
+    await page.locator('.top-nav [data-view=servers]').click();
+    await page.locator('[data-action=add-server]').first().click(); await page.locator('#server-name').fill('Servidor de teste'); await page.locator('#server-address').fill('127.0.0.1:7778'); await page.locator('#add-server-form [type=submit]').click(); await page.waitForFunction(() => document.querySelectorAll('#server-list .server-row').length === 2);
+    await page.locator('.top-nav [data-view=play]').click(); await page.waitForSelector('#play-view:not([hidden])');
+    assert.equal(await page.locator('#servers-view').evaluate(element => element.hidden), true);
+    assert.equal(await page.locator('#play-favorites-count').textContent(), '1');
+    await page.locator('.top-nav [data-view=home]').click(); await page.waitForSelector('#home-view:not([hidden])');
+    await page.locator('.top-nav [data-view=servers]').click(); await page.waitForSelector('#servers-view:not([hidden])');
     await page.locator('#search').fill('nenhum-resultado'); await page.waitForSelector('#empty-state:not([hidden])'); await page.locator('#search').fill('');
     await page.locator('.top-nav [data-action=docs]').click(); await page.waitForSelector('#docs-dialog[open]'); await page.locator('#docs-dialog [data-close]').click();
     assert.equal(await app.evaluate(({ BrowserWindow }) => { const p = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(); return p.sandbox && p.contextIsolation && !p.nodeIntegration; }), true);

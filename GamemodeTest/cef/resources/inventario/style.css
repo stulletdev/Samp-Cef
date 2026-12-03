@@ -1,4 +1,26 @@
 /* Estilos exclusivos do modulo inventario. */
+/* O canvas CEF deve preservar o alpha fora da mochila, inclusive no iframe. */
+html { color-scheme: normal; background: transparent; }
+body {
+  height: 100vh;
+  min-height: 0;
+  padding: 24px;
+  overflow: hidden;
+  place-items: center end;
+  background: transparent;
+}
+.ui-root { width: min(480px, 100%); min-height: 0; }
+.ui-panel {
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  color-scheme: dark;
+}
+.ui-header { flex-wrap: wrap; flex-shrink: 0; }
+.ui-feedback { flex-shrink: 0; }
+.slots { min-height: 0; overflow-y: auto; padding: 3px; }
 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 
 .slot {
@@ -11,19 +33,21 @@
   text-align: left;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(23, 28, 39, .72);
+  background: rgba(31, 8, 28, .8);
   color: var(--text);
   padding: 12px;
   cursor: pointer;
   transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
 }
 
-.slot:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--panel-raised); transform: translateY(-2px); }
+.slot:hover:not(:disabled) { border-color: rgba(255, 120, 176, .5); background: var(--panel-raised); transform: translateY(-2px); }
 .slot:disabled { cursor: default; opacity: .5; }
 .slot__icon { font-size: 20px; line-height: 1; color: var(--focus); }
 .slot__name { font-size: 12px; font-weight: 600; }
 .slot__meta { font-size: 10px; color: var(--muted); }
 
 @media (max-width: 480px) {
+  body { padding: 16px; }
+  .ui-panel { max-height: calc(100vh - 32px); padding: 16px; }
   .slots { grid-template-columns: repeat(2, 1fr); }
 }

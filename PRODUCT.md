@@ -25,7 +25,7 @@ Entrar em servidores, pre-carregar suas interfaces no cliente, exibi-las por com
 - Novos servidores precisam implementar o protocolo; nao existe deteccao magica de qualquer gamemode.
 
 ## Brand Commitments
-Nome Samp Cef. Usuario pediu explicitamente UI semelhante ao FiveM e forneceu uma imagem: paisagem escura, navegacao no topo, acao Jogar, destaque de servidor e coluna lateral de novidades. Usar identidade propria, sem copiar logotipo ou alegar afiliacao.
+Nome Samp Cef. Usuario pediu explicitamente UI semelhante ao FiveM e forneceu duas imagens de referencia: uma paisagem de por do sol magenta com palmeiras, cidade, helicoptero e roda-gigante; e a logo SAMP CEF com letras creme e assinatura rosa. A interface usa essa identidade sunset, com abas separadas para Inicio, Jogar, Servidores, Favoritos e Historico. Usar identidade propria, sem copiar logotipo de terceiros ou alegar afiliacao.
 
 ## Launcher Settings Workflow
 Pasta do GTA e nome no jogo ficam exclusivamente na engrenagem. Na primeira abertura sem pasta configurada, mostrar GTA nao conectado. Cada tentativa de entrar sem uma pasta valida deve exibir uma notificacao recomendando configurar pela engrenagem, sem abrir configuracoes ou seletor de pasta automaticamente. O botao de entrar serve apenas para conectar.

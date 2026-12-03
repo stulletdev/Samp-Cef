@@ -2,212 +2,189 @@
 
 > **v0.1.0 · Windows x64 (launcher) + módulo x86 (jogo) · base de desenvolvimento**
 >
-> Projeto independente. Sem vínculo com Cfx.re, Rockstar Games, os autores do SA-MP ou outra comunidade. O nome e a identidade visual são próprios.
+> Projeto independente. Sem vínculo com Cfx.re, Rockstar Games, os autores do SA-MP, Discord ou outra comunidade. O nome, o badge e a identidade visual são próprios; nenhum logotipo de terceiros é copiado.
 
-E se a interface de um servidor SA-MP pudesse ser feita com **HTML, CSS e JavaScript**, enviada pelo servidor na hora da conexão, exibida dentro do jogo e controlada pela gamemode em Pawn? É isso que o **Samp Cef** faz — e agora com **renderização, clique JS → Pawn, `/cef` e Esc validados dentro do GTA**.
+Crie interfaces em **HTML, CSS e JavaScript**, envie pelo servidor, mostre dentro do jogo e controle tudo pela gamemode em Pawn. O projeto reúne um **launcher Windows em Electron**, um **servidor open.mp com filterscript** e um **módulo nativo CEF em Rust** que renderiza sobre o GTA.
 
-Não é um clone de FiveM, nem um painel web separado: é um **launcher Windows para entrar em servidores**, um **servidor open.mp com integração CEF** e um **módulo nativo que desenha a interface dentro do jogo**.
+> **Estado atual:** renderização, clique JS → Pawn, `/cef`, `/menu`, `Esc`, módulos web e botão de voltar já funcionaram no servidor local. Não é produção: descarte em desconexão, troca de cidades, sessões longas e conflito com outros mods seguem no roteiro de validação. R5-1 é perfil experimental de fingerprint único.
+
+---
+
+## Atualização — o que mudou desde a versão anterior
+
+- **Identidade visual nova**: “Sunset de neon”, fundo sunset magenta/laranja, painéis plum, ações rosa, tipo creme, badge SAMP CEF próprio e arte local; `city.jpg` foi substituído por `sunset.jpg`.
+- **Cinco abas independentes**: Início, Jogar, Servidores, Favoritos e Histórico. Favoritos e histórico agora têm páginas próprias com contagens; Jogar tem herói e atalhos; não é mais só uma lista filtrada.
+- **Instalação simplificada**: instalador **Inno Setup** per-usuário (`SampCef-Setup-0.1.0.exe`), atalhos, desinstalação, runtime incluído, **preferências preservadas**; versão portátil continua válida. GTA/SA-MP continuam separados.
+- **Preferências em `Documentos\Samp Cef\settings.json`**: migração do AppData, sem sobrescrever arquivo existente, com fallback seguro se Documentos/OneDrive bloquear gravação.
+- **Discord Rich Presence** opcional no launcher: lobby → conectando → jogando → lobby; não publica IP, porta, apelido, ID Discord, senha ou quantidade de jogadores; funciona mesmo sem Discord; não expõe API ao HTML.
+- **Menu de pausa ampliado**: além de Pausa/Atalhos/Sessão, ganhou **Gráficos** e **VOIP e HUD**. As preferências são só da sessão e ficam no Pawn; **não altera arquivos do GTA nem ativa VOIP**; voz só funciona se a cidade tiver plugin de voz.
+- **Conteúdo não abre sozinho**: após `CEF pre-carregado`, a cidade orienta usar `/menu`, `Esc`, `/cef`, sem forçar abrir `welcome`.
+- **Download mais resiliente**: pré-carregamento tenta até **3 vezes**, com 1 s e 2 s entre tentativas, mantendo o mesmo IP/game-server e geração e cancelando se a sessão mudar.
+- **Módulos visuais refinados**: shared sunset, inventário com transparência, HUD/placar/pausa alinhados à nova paleta, branding dentro do jogo.
+- **Docs novas**: guia para criar servidor, guia completo de CEF, UI modular, instalador e Discord Rich Presence.
+- **Testes**: launcher com **21 testes Node** aprovados localmente em 2026-12-03; nativo documentado com **23 testes unitários** + smokes em `docs/STATUS.md`. Novos testes cobrem Discord, migração de preferências e fallback.
 
 ---
 
 ## A ideia em uma frase
 
-A gamemode manda mostrar um recurso; o cliente baixa o pacote web do servidor, guarda os arquivos **em memória durante a sessão**, renderiza com CEF e descarta ao desconectar. O servidor continua sendo a fonte autoritativa das regras — um clique em JavaScript **não** dá dinheiro, item ou permissão sozinho.
+A gamemode pede um recurso; o cliente baixa o pacote web do servidor, valida **SHA-256**, guarda os arquivos **em memória durante a sessão**, renderiza com CEF e descarta ao desconectar. O servidor continua sendo a fonte autoritativa das regras — um clique em JavaScript **não** dá dinheiro, item ou permissão sozinho.
 
 ---
 
 ## Demonstração
 
-O launcher Electron usa uma paisagem urbana escura, painéis grafite, ações em framboesa e tipografia Barlow — atmosfera de entrada de jogo, com identidade própria.
+### Launcher
 
 ![Launcher Samp Cef — tela Início](assets/launcher-desktop.png)
 
-*Tela Início: navegação no topo, bloco Jogar, servidor em destaque e coluna de status do cliente (prévia da versão de desenvolvimento).*
+*Identidade sunset, cinco abas, bloco Jogar, destaque e coluna de status. Prévia da versão de desenvolvimento.*
 
-![Tela Servidores com consulta UDP real](assets/launcher-servidores.png)
+![Servidores com consulta UDP real](assets/launcher-servidores.png)
 
-*Servidores: busca, cadastro manual, favoritos e consulta UDP real. Sem pasta do GTA configurada, a conexão avisa pela engrenagem — o launcher nunca abre o seletor automaticamente.*
+*Busca, cadastro, favoritos, status UDP e aviso honesto quando o GTA não está configurado — a configuração fica na engrenagem.*
 
-![Estado de compatibilidade do SA-MP](assets/launcher-estado-samp.png)
+![Compatibilidade do SA-MP](assets/launcher-estado-samp.png)
 
-*A versão do `samp.dll` é lida sem executar a DLL. Revisões incompatíveis são identificadas e bloqueadas antes de iniciar o jogo ou instalar o módulo.*
+*Versão/fingerprint do `samp.dll` lidos sem executar a DLL; revisões incompatíveis são bloqueadas.*
 
-### Dentro do GTA
+### Dentro do GTA / módulo web
 
-![Interface Samp Cef renderizada dentro do GTA](assets/cef-dentro-do-jogo.png)
+![Interface renderizada dentro do GTA](assets/cef-dentro-do-jogo.png)
 
-*O navegador CEF em execução dentro do jogo: a interface `welcome` enviada pelo servidor, com os botões de evento e voltar.*
+*Navegador CEF dentro do jogo exibindo um módulo enviado pelo servidor.*
 
-![Chat do jogo confirmando JS → Pawn](assets/chat-js-para-pawn.png)
+![Chat confirmando JS → Pawn](assets/chat-js-para-pawn.png)
 
-*No servidor de testes: o clique no botão gerou a mensagem **“Evento recebido: JavaScript → CEF → Pawn. A gamemode continua sendo a autoridade.”** no chat.*
+*Clique na interface gerou mensagem no chat: **JavaScript → CEF → Pawn**. O servidor continua decidindo.*
 
-![Menu de pausa e AFK](assets/menu-pausa.png)
+![Menu de pausa](assets/menu-pausa.png)
 
-*Prévia do módulo `pausa` (smoke isolado): nome/ID, tempo em AFK, latência, jogadores, duração da sessão e botão de voltar ao jogo.*
-
----
-
-## O que já existe nesta base
-
-- **Launcher Windows** (Electron): entrar em servidores, favoritos, histórico, cadastro manual, consulta UDP, configurações na engrenagem e instalação validada do runtime CEF. O apelido e o caminho do GTA são gravados em `HKCU\Software\SAMP` (`PlayerName` e `gta_sa_exe`) antes de abrir o jogo, porque o `samp.exe` ignora `-n` e sempre usa o nome do registro.
-- **Servidor open.mp oficial v1.6.7.3218** com GunGame original preservada e um filterscript `sampcef` separado — transporte e regras do jogo não ficam misturados.
-- **Módulos de interface**: `welcome` (`/cef`), `hud` (`/hud`, sem foco, atualizado a cada segundo), `scoreboard` (`/score`), `inventario` (`/inv`) e `pausa` (`Esc`, `/menu`, `/afk`). `Esc` fecha interfaces com foco; durante o jogo, com o pacote atualizado e sem chat/diálogo aberto, abre a pausa.
-- **Biblioteca compartilhada** `cef/resources/shared` (`ui.css` com tokens/componentes e `ui.js` com a ponte `SampCefUI`), incluída via `../shared/...`. Ela não aparece como interface: só é registrado o diretório com `resource.json`.
-- **API Pawn modular** em `sampcef_ui.inc` (show/send/hide, JSON, roteamento de ações) e `sampcef_pause.inc` (estado AFK, heartbeat, recuperação e dados da pausa).
-- **Distribuição de recursos**: manifesto automático, SHA-256, limites de tamanho/caminho e snapshot consistente no serviço HTTP local.
-- **Núcleo nativo CEF**: bootstrap ancorado ao IP do servidor conectado, download em thread separada, pacote pré-carregado em RAM, contexto incognito, bloqueios de navegação e descarte na desconexão. Correções recentes incluem posse correta de referências na C API do CEF (sem liberação duplicada), inicialização fora do mutex do gerenciador, proteção contra reentrada Win32/RenderWare, hook Present específico da build R5-1 e metadados de inicialização em LocalAppData.
-- **Testes**: 23 unitários nativos (incluindo ABI x86 conferida contra SAMP-API R5-1, reentrada, sessão/download/hash e Esc opt-in), smoke isolado com Chromium real, 16 testes Node e smokes do Electron e do open.mp.
-
-### Menu de pausa e AFK
-
-O Pawn é a autoridade do estado: use `SCP_Show(playerid)` / `SCP_Close(playerid)` — **não** abra `pausa` diretamente com `SC_UI_Show`, pois isso pularia o AFK e o controle de movimento no servidor. `GetPVarInt(playerid, "SampCef.AFK")` expõe o estado à gamemode.
-
-O atalho nativo é habilitado por negociação de capacidade (`pause-v1`) após o pré-carregamento, e somente se o módulo existir no pacote. Sem cliente/pacote/servidor compatível, Esc mantém o comportamento normal do GTA. O menu envia `heartbeat` a cada ~4 s; se o servidor não receber por ~15 s, sai do AFK. Morte, spawn, desconexão e descarregamento do filterscript limpam o estado. **Não há invulnerabilidade nem pausa do mundo**: o servidor bloqueia os controles enquanto o menu está aberto e restaura somente um bloqueio que o próprio menu aplicou. A saída só acontece após confirmação do servidor.
+*Módulo `pausa` com preferências, AFK, atalhos e sessão. Não pausa o mundo e não concede invulnerabilidade.*
 
 ---
 
-## Como funciona
+## O que já existe
 
-```text
-Pawn (gamemode + filterscript Samp Cef)
-  ├─ cef-server / UDP 7779 ──> ASI → cef-client.dll → CEF → Direct3D9/GTA
-  └─ cef/resources + shell ──> Node HTTP 7780 ──> manifesto + arquivos → RAM do cliente
+- **Launcher**: servidores manuais, favoritos, histórico, consulta UDP, favoritos/status, preferências, instalação validada do runtime, apelido/caminho do GTA no registro SA-MP, Discord Rich Presence, instalador e portátil.
+- **Módulos CEF**: `welcome` (`/cef`), `hud` (`/hud`, sem foco, atualizado a cada segundo), `scoreboard` (`/score`), `inventario` (`/inv`) e `pausa` (`Esc`, `/menu`, `/afk`). `Esc` fecha interface com foco; em jogo, com pacote atualizado e sem chat/diálogo, abre pausa.
+- **UI modular**: `SC_UI_Show`, `SC_UI_Send`, `SC_UI_Hide`, `SC_UI_Init`, canal `sampcef:ui`, dados `sampcef:data`, eventos `sampcef:action`, API Pawn `sampcef_ui.inc`, shared `ui.css`/`ui.js`, fontes locais e branding.
+- **Pausa/AFK**: `SCP_Show`, `SCP_Close`, `SCP_SetPreference`, `GetPVarInt(playerid, "SampCef.AFK")`, `pause-v1`, heartbeat, timeout, restauração de controle apenas se o menu bloqueou, limpeza em morte/spawn/desconexão.
+- **Preferências da pausa**: `graphics` (`Desempenho`, `Equilibrado`, `Qualidade`), `voipMode` (`Proximidade`, `Radio`), `voipKey` (`Z`, `B`, `Caps`), `voipHud`. Só UI/sessão; **não** aplica no GTA nem instala voz.
+- **Servidor**: open.mp v1.6.7.3218 oficial, GunGame original preservada, filterscript `sampcef` separado, Pawn open.mp. Novos servidores implementam o protocolo; não há detecção mágica.
+- **Pacote web**: manifesto automático, distribuição só de arquivos web, SHA-256/tamanho/caminhos, snapshot, 256 arquivos, 8 MiB/arquivo, 64 MiB/pacote, 512 KiB manifesto, sem executáveis/Pawn/senhas/caminhos absolutos. Caminhos ASCII.
+- **Segurança de sessão**: contexto incognito, origem por sessão, geração monotônica, bloqueios, descarte em desconexão, arquivos não salvos em disco pelo gerenciador.
+- **Builds**: CEF 150 fixado SHA-256, CEF x86, runtime versionado, fontes GPL, `tools/export-native-source.ps1`, `tools/build-installer.ps1`, smokes reais.
 
-Launcher Electron (processo separado)
-  ├─ consulta UDP do servidor
-  ├─ preferências, favoritos e histórico
-  ├─ grava apelido/caminho no registro do SA-MP antes de iniciar
-  ├─ instalação validada do runtime, com confirmação
-  └─ samp.exe endereço:porta -nNome
-```
+---
 
-1. O cliente nativo detecta suporte CEF pelo handshake com o plugin do servidor.
-2. O Pawn pede o bootstrap `sampcef-package://bootstrap`.
-3. O cliente usa o **IP real do servidor conectado** e a porta do jogo + 3 para buscar o manifesto.
-4. O pacote é validado e pré-carregado em **RAM**, em uma thread separada da thread do jogo.
-5. Um navegador CEF com contexto isolado renderiza `sampcef://session-…/shell/index.html`.
-6. A gamemode abre e fecha recursos pelo sistema de eventos (`sampcef:ui`, `sampcef:data`, `sampcef:pause`).
-7. Desconectar invalida downloads atrasados, descarta o pacote e fecha os navegadores.
+## Compatibilidade com SA-MP
 
-Os arquivos HTML/CSS/JS das cidades **não são gravados no disco pelo gerenciador**. Runtime CEF, configurações do launcher, favoritos, histórico e logs são permanentes — e não são "arquivos da cidade". Cache de conteúdo dos navegadores é não persistente e os perfis são incognito. Isso não é uma promessa de remoção forense de memória, paginação do Windows ou dumps.
+- Suporte: **0.3.7 R1, R3 e 0.3.DL R1**.
+- **R5-1 experimental**: uma build específica com `samp.dll` SHA-256 `b72b5dbe725f81864ca3f78bc7063bda56cc05fc7188af822fa7a754432553a2`; layouts em SAMP-API R5-1, hook Present `GUI::RefDevice = 0x26EB40`, testes de ABI. Foi validada no teste manual local, mas **continua experimental**.
+- Bloqueio: demais **R5**, **R2** e **R4**. Fingerprint exato obrigatório; não altera SA-MP, não ignora offsets, não certifica DLL modificada.
+- Windows 10/11 x64 launcher; módulo dentro do GTA **x86**; GTA San Andreas legítima; ASI Loader separado; VC++ Redistributable **x86**; Node.js LTS só para dev/recursos.
+- O aviso **“Alterações não autorizadas bloqueadas”** é do Acesso controlado a pastas do Windows, não vírus. Autorize só o `gta_sa.exe` exato se confiável; não desative Defender por pasta inteira. GTA, SA-MP e ASI Loader **não** são redistribuídos.
 
 ---
 
 ## Começando
 
-1. Abra **`Iniciar-Servidor.bat`**. Deixe abertas as janelas do open.mp e dos recursos web.
-2. Abra **`Iniciar-Cliente.bat`** — ele usa a versão indicada por `PC/Windows/dist/current-release.json`. Feche o launcher antigo antes, se estiver aberto.
-3. Em **Configurações** (engrenagem), escolha a pasta do GTA com SA-MP instalado e o nome no jogo. Instale um **ASI Loader** compatível separadamente; o projeto não altera as DLLs originais do jogo.
-4. Com o GTA fechado, clique em **Instalar módulo CEF**. A instalação verifica todos os hashes antes de escrever no GTA. Ao atualizar o módulo, clique em **Instalar CEF** novamente: arquivos de builds anteriores do Samp Cef são substituídos; arquivos que você editou continuam bloqueados e exigem backup/remoção manual.
-5. Entre em `127.0.0.1:7777`. Use **`/cef`**, **`/hud`**, **`/score`**, **`/inv`**, **`/menu`**, **`/afk`** e **`/fecharcef`**.
+**Instalador (recomendado no Windows)**
 
-**Distribua a pasta inteira do cliente**, não apenas o executável. GTA, SA-MP e ASI Loader não estão incluídos. Não execute o launcher como administrador por padrão.
+1. Baixe/instale **`PC/Windows/dist/installer/SampCef-Setup-0.1.0.exe`**. O instalador é per-usuário, cria atalhos e registra desinstalação. Preferências em `Documentos\Samp Cef` não são removidas. Não é instalador **assinado**.
+2. Abra o Samp Cef. Com GTA fechado e SA-MP compatível, escolha a pasta do GTA e o nome na engrenagem, instale ASI Loader, clique em **Instalar módulo CEF**. O launcher grava `PlayerName` e `gta_sa_exe` em `HKCU\Software\SAMP`.
+3. Abra **`Iniciar-Servidor.bat`** (ou seu servidor) com open.mp + plugin + filterscript e serviço web em 7780.
+4. Entre em `127.0.0.1:7777`. `/cef`, `/hud`, `/score`, `/inv`, `/menu`, `/afk`, `/fecharcef`.
 
-### Compatibilidade com SA-MP
+**Portátil / desenvolvimento**
 
-O módulo suporta **0.3.7 R1, R3 e 0.3.DL R1**. Também reconhece **uma build específica de 0.3.7 R5-1** (`samp.dll` com SHA-256 `b72b5dbe725f81864ca3f78bc7063bda56cc05fc7188af822fa7a754432553a2`); os endereços e layouts vêm da referência SAMP-API R5-1 e são cobertos por testes de ABI. O suporte R5-1 é **experimental** até validação mais ampla. Qualquer outra DLL R5 continua bloqueada, assim como R2 e R4.
+1. `Iniciar-Servidor.bat` → deixar open.mp e recursos web abertos.
+2. `Iniciar-Cliente.bat` → versão em `PC/Windows/dist/current-release.json`. Feche launcher antigo antes.
+3. Distribua a **pasta inteira** do cliente, não só o executável. `Compilar-Cliente.bat` recompila e empacota; `tools/build-installer.ps1` gera instalador com Inno Setup 6.
 
-O aviso "Alterações não autorizadas bloqueadas" é do Acesso controlado a pastas do Windows, não uma confirmação de vírus — a orientação para autorizar apenas o executável exato do GTA está no README do repositório.
+**Recompilar**
 
-### Se a interface não aparecer
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/download-dependencies.ps1
+powershell -ExecutionPolicy Bypass -File tools/prepare-native-toolchain.ps1
+# Visual Studio Build Tools C++ x86 + Windows SDK
+node PC/Windows/native/upstream/scripts/download-cef.mjs --output PC/Windows/native/upstream/third_party/cef
+.\Compilar-Cliente.bat
+```
 
-- Feche o GTA antes de atualizar o módulo e feche o launcher antigo antes de abrir `Iniciar-Cliente.bat`.
-- O serviço **Samp Cef - Recursos web** mantém uma fotografia dos recursos em RAM. Após editar HTML/CSS/JS, feche essa janela e reinicie o serviço. O manifesto em `http://127.0.0.1:7780/manifest.json` deve listar todos os módulos, não apenas `welcome`.
-- O log do cliente fica em `<GTA>/cef_client.log`: inicialização, hook Present, download, criação do navegador, status HTTP e primeiro frame. **Pré-carregar o pacote não comprova renderização.**
-- Metadados de inicialização e `cef.log` ficam em `%LOCALAPPDATA%\Samp Cef\CEF\<identificador-da-instalação>`.
+Launcher só:
+
+```powershell
+cd PC/Windows/launcher
+npm ci
+npm start
+npm test
+```
+
+Validar nativo/R5:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build-native.ps1 -Test -R5DllPath "D:\caminho\do\GTA\samp.dll"
+node tools/smoke-native-cef.cjs
+node tools/smoke-pause-menu.cjs
+```
 
 ---
 
-## Criar uma interface
+## Criar sua própria interface
 
-Crie uma pasta em `GamemodeTest/cef/resources`, por exemplo `inventario/`, com `resource.json`, `index.html`, `style.css` e `app.js`:
+Crie `GamemodeTest/cef/resources/minha-ui/`:
+
+```text
+resource.json  index.html  style.css  app.js
+```
 
 ```json
-{ "title": "Inventário", "entry": "index.html", "version": "1.0.0" }
+{ "title": "Minha UI", "entry": "index.html", "version": "1.0.0" }
 ```
+
+HTML `<html data-module="minha-ui">`, arquivos relativos, sem inline, sem CDN, sem remoto, sem `eval`, sem formulários externos, sem acesso a disco. Reinicie `GamemodeTest/resource-server/server.cjs`, recompile Pawn se mexeu em includes e reconecte.
 
 ```pawn
-SC_Show(playerid, "inventario", true);
-SC_Hide(playerid);
+#include <sampcef_ui>
+public OnFilterScriptInit() { SC_UI_Init(); return 1; }
+SC_UI_Show(playerid, "minha-ui", json, true);
+SC_UI_Send(playerid, json);
+SC_UI_Hide(playerid);
+public SC_UI_Action(playerid, const module[], const action[], const payload[]) { return 1; }
 ```
 
-Para a API modular com dados e ações:
+JS→Pawn por `SampCefUI.send`, `sampcef:ui`, `sampcef:data`, `sampcef:action`, evento próprio; **não conceder item/dinheiro/permissão só por JS**. `SCP_Show`/`SCP_Close`, não `SC_UI_Show(...,"pausa")`. Se mover API da gamemode, mover `SC_UI_Init`, `SCP` e callbacks; evitar duas AMXs no mesmo navegador; `SC_Ready` não é compartilhado. Guias: `docs/COMO-CRIAR-SERVIDOR.md`, `docs/CEF-GUIDE.md`, `docs/UI-MODULES.md`.
 
-```pawn
-SC_UI_Init(playerid);
-SC_UI_Show(playerid, "inventario");
-SC_UI_Send(playerid, "item", "Chave");
-// SCP_Show(playerid) para abrir a pausa — nunca SC_UI_Show(playerid, "pausa")
-```
+---
 
-Reinicie o serviço de recursos depois de editar os arquivos e reconecte para baixar o pacote atualizado. Use arquivos relativos; a política não permite CDN, páginas remotas, `eval`, formulários externos nem acesso aos arquivos do computador. Os helpers vivem no filterscript `GamemodeTest/filterscripts/sampcef.pwn`; se mover a API para sua gamemode, mova também `SC_UI_Init`, os `cef_subscribe` e os callbacks — duas AMXs com o mesmo navegador quebram o estado. `SC_Ready` não é compartilhado entre AMXs.
+## Discord Rich Presence
+
+Opcional e local no Electron. `PC/Windows/launcher/discord-presence.json`, `discord-rpc 4.0.1` MIT, **Application ID próprio** no Discord Developer Portal; env `SAMPCEF_DISCORD_CLIENT_ID`, `SAMPCEF_DISCORD_LARGE_IMAGE`, `SAMPCEF_DISCORD_DISABLED=1`. Estados: abrir → `lobby`, Conectar → `connecting`, `gta_sa.exe` → `playing`, fechar GTA → `lobby`. **Não publica IP/porta/apelido/ID Discord/quantidade de jogadores/senha**, não usa bot/OAuth/Client Secret, não expõe Discord ao renderer. Discord fechado não derruba o launcher. Não alega presence sem testar no Discord desktop. Ver `docs/DISCORD-RICH-PRESENCE.md`.
 
 ---
 
 ## Estado real da validação
 
-**Já validado dentro do GTA** (servidor local, build R5-1 identificada, runtime reconhecido instalado somente sobre arquivos CEF conhecidos):
+**Validado no servidor local:** renderização, `/cef`, `/menu`, Esc, módulos, clique JS→Pawn, voltar ao jogo, pausa/AFK, transparência, GTA não travar; R5-1 manual em teste local. **23 nativos**, **21 Node no launcher**, smokes Chromium/pausa/Electron/open.mp conforme `docs/STATUS.md`.
 
-- Entrada no servidor e conexão CEF; hook Present da R5-1.
-- **`/cef` abriu a interface**; o clique no botão gerou a mensagem JavaScript → CEF → Pawn no chat; **Esc fechou a interface** e devolveu a tela do jogo. Processo permaneceu responsivo.
-- Navegador com status HTTP 200 e frame 1920×1080.
-
-**Validação automatizada em 2026-12-02:**
-
-- **23 testes unitários nativos**: áudio, mouse, MIME, sessão/download/hash, reentrada, endereço de desenho R5 e Esc opt-in/repetição/timeout, além dos layouts x86 contra SAMP-API R5-1. O teste opcional de fingerprint da DLL real passou com o caminho fornecido.
-- **16 testes Node**: configuração, validação de entrada, preservação de mods, hashes, manifesto, serviço HTTP, publicação versionada, gravação de apelido/caminho no registro (com bloqueio em modo de teste) e leitura segura da versão SA-MP.
-- **Smoke isolado com Chromium real**: download do pacote atual (30 arquivos), navegação `sampcef://` em RAM, HTML com status 200, frame off-screen não uniforme e ida/volta nativo → shell → iframe de pausa → JavaScript → nativo. Reproduziu a falha de memória antes da correção de referências e passou depois.
-- **Smoke do menu de pausa no Electron**: dados, timers, heartbeat, navegação por teclado, botão de retorno, Esc aguardando confirmação e liberação de foco.
-- Smokes do Electron e do open.mp (GunGame + plugin CEF + filterscript compilado + consulta UDP).
-
-**Ainda não validado:** descarte em desconexão e troca de cidades, recuperação de falhas e sessões prolongadas com outros mods. O adaptador R5-1 **continua experimental**. Os smokes isolados não alteram o GTA; no teste manual local, apenas arquivos reconhecidos do módulo CEF foram atualizados, sem trocar o SA-MP nem outros mods.
-
-Para reproduzir sem abrir o jogo:
-
-```powershell
-node tools/smoke-pause-menu.cjs
-node tools/smoke-native-cef.cjs
-powershell -ExecutionPolicy Bypass -File tools/build-native.ps1 -Test -R5DllPath "D:\caminho\do\GTA\samp.dll"
-```
-
-O roteiro manual completo está em `docs/STATUS.md`.
+**Ainda não validado/entregue:** descarte em desconexão e troca de cidades; recuperação de falhas prolongada; outros mods/overlays; sessões longas; VOIP real (menu não instala voz); instalador assinado; produção pública; transporte autenticado; HTTPS/assinatura manifesto; anti-cheat; masterlist; conta online; atualização automática; R5 fora da build exata; promessa de remoção forense.
 
 ---
 
-## Limites que assumimos de propósito
+## Limites deliberados
 
-- Primeira entrega para **Windows**; foco total no desktop.
-- 256 arquivos, 8 MiB por arquivo, 64 MiB por pacote, manifesto de até 512 KiB, timeout de 10 s e orçamento de download de ~90 s.
-- Nomes de arquivos ASCII (letras, números, `_`, `-`, `.`, `/`); sem `..`, links, executáveis, scripts Pawn, senhas ou caminhos absolutos publicados.
-- Portas padrão, escutando apenas `127.0.0.1`: **7777/UDP** (jogo), **7779/UDP** (transporte CEF), **7780/TCP** (pacote web).
-- O HTTP atual é base de desenvolvimento confiável/LAN. SHA-256 detecta corrupção, **não autentica um servidor nem protege contra alteração conjunta do manifesto e dos arquivos por um invasor na rede**. Antes de internet pública: HTTPS autenticado/assinatura do manifesto, limites de tráfego por cliente e auditoria do componente nativo.
-- O upstream inicializa CEF com `no_sandbox = 1` para integração ao GTA. Os bloqueios de navegação, isolamento e CSP são camadas adicionais, **não substituem o sandbox do sistema operacional**. Não use conteúdo de servidores desconhecidos em produção.
-- Não entregue como produção: masterlist global, conta online, atualização automática, anti-cheat, instalador assinado ou transporte autenticado.
+Portas em `127.0.0.1`, sem anunciar publicamente: **7777/UDP jogo**, **7779/UDP CEF**, **7780/TCP web**. HTTP dev confiável/LAN; SHA-256 não autentica servidor; sem HTTPS/signing por padrão. CEF `no_sandbox=1` para GTA; CSP/isolamento/bloqueios não substituem sandbox SO; **não use conteúdo desconhecido em produção**. Sem `no_sandbox` recomendado fora disso. Runtime/config/favoritos/histórico/logs podem persistir; arquivos da cidade não são gravados por este gerenciador; cache CEF não persistente; perfil incognito; não promessa forense.
 
 ---
 
 ## Stack e créditos
 
-| Camada | Tecnologia |
-|---|---|
-| Launcher | Electron 45.5.0 + @electron/packager 20.3.1, interface em HTML/CSS/JS |
-| Servidor | open.mp v1.6.7.3218, Pawn (GunGame original preservada) |
-| Módulo nativo | Rust 1.100.1 / MSVC, base `samp-cef` de zottce (GPL-3.0) |
-| Renderização | Chromium Embedded Framework 150 (SHA-256 fixado) |
-| Interface web | HTML + CSS + JavaScript, Barlow / Barlow Condensed (OFL) |
-
-O módulo é uma **modificação de software GPL-3.0**: ao redistribuir binários, disponibilize o código-fonte correspondente das alterações e os scripts de compilação, preserve autoria e licença. As alterações locais incluem pacote por sessão em RAM, verificação e descarte, contexto incognito, bloqueios de navegação, extração CEF no Windows, adaptador R5-1, proteção contra reentrada/bloqueios dos hooks e metadados CEF em LocalAppData. Commit base, histórico e licenças em `THIRD-PARTY.md` e `PC/Windows/native/upstream/`. Nenhuma cópia de GTA San Andreas, SA-MP ou ASI Loader é redistribuída aqui.
+Electron 45.5.0 + @electron/packager 20.3.1 + discord-rpc 4.0.1; open.mp v1.6.7.3218; Pawn; Rust 1.100.1/MSVC; `samp-cef` zottce **GPL-3.0** modificado; CEF 150; Barlow/OFL; arte própria/fornecida; Inno Setup; sem GTA/SAMP redistribuído. Módulo nativo é modificação GPL-3.0: redistribuir binários exige **código-fonte correspondente das alterações + scripts de compilação + autoria + licença**. `THIRD-PARTY.md`, `PC/Windows/native/upstream/LICENSE`, `UPSTREAM_COMMIT.txt`, `SAMPCEF-FORK.md`, `SOURCES.md`. Discord é marca de terceiros; sem afiliação. Não é FiveM/Cfx.re.
 
 ---
 
-## Quer testar / contribuir?
+## Onde ver e contribuir
 
-- Instalação e primeiros passos: `README.md`
-- Módulos de interface e API Pawn: `docs/UI-MODULES.md`
-- Arquitetura e protocolo: `docs/ARCHITECTURE.md`
-- O que foi validado e o que falta: `docs/STATUS.md`
-- Identidade visual: `DESIGN.md`
-- Créditos e obrigações de licença: `THIRD-PARTY.md`
-
-Issues e pull requests são bem-vindos — especialmente para descarte em desconexão, troca de cidades e testes com outros mods. Relate versão do jogo, revisão do SA-MP, ASI Loader, componentes instalados e logs.
+README, `docs/STATUS.md`, `docs/ARCHITECTURE.md`, `docs/UI-MODULES.md`, `docs/CEF-GUIDE.md`, `docs/COMO-CRIAR-SERVIDOR.md`, `docs/DISCORD-RICH-PRESENCE.md`, `docs/INSTALADOR-WINDOWS.md`, `DESIGN.md`, `PRODUCT.md`, `THIRD-PARTY.md`, `github-post/`. Issues/PRs bem-vindos, especialmente validação real no GTA, desconexão, troca de cidades, outros mods, R5-1 e testes de instalador. Relatar versão GTA/SA-MP/fingerprint, ASI, componentes e logs; não pedir R5 geral.

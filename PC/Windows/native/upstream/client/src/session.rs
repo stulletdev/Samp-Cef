@@ -12,6 +12,7 @@ use url::Url;
 const MAX_FILES: usize = 256;
 const MAX_FILE: usize = 8 * 1024 * 1024;
 const MAX_TOTAL: usize = 64 * 1024 * 1024;
+const DOWNLOAD_ATTEMPTS: usize = 3;
 static GENERATION: AtomicU64 = AtomicU64::new(1);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 static STORE: OnceLock<Mutex<Option<Package>>> = OnceLock::new();
@@ -90,6 +91,27 @@ pub fn download(addr: SocketAddr, generation: u64) -> Result<Package, String> {
     }
     tracing::info!(files = files.len(), bytes = total, "Samp Cef package preloaded into RAM");
     Ok(Package { host: format!("session-{}-{generation}", std::process::id()), entry: manifest.entry, files })
+}
+
+/// The local resource process may still be binding while the CEF control
+/// channel comes online. Retry only before reporting a preload failure; every
+/// attempt remains pinned to the connected game-server address and generation.
+pub fn download_with_retry(addr: SocketAddr, generation: u64) -> Result<Package, String> {
+    let mut last_error = String::from("Package download was not attempted");
+    for attempt in 0..DOWNLOAD_ATTEMPTS {
+        if !is_current(generation) { return Err("Package cancelled".into()); }
+        match download(addr, generation) {
+            Ok(package) => return Ok(package),
+            Err(error) => {
+                last_error = error;
+                if attempt + 1 < DOWNLOAD_ATTEMPTS {
+                    tracing::warn!(attempt = attempt + 1, reason = %last_error, "Samp Cef preload retrying");
+                    std::thread::sleep(Duration::from_secs((attempt + 1) as u64));
+                }
+            }
+        }
+    }
+    Err(format!("after {DOWNLOAD_ATTEMPTS} attempts: {last_error}"))
 }
 pub fn read_asset(url: &Url) -> Option<(Vec<u8>, String)> {
     if url.scheme() != "sampcef" || url.username() != "" || url.password().is_some() || url.port().is_some() { return None; }

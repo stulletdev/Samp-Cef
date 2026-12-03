@@ -16,7 +16,21 @@ function validateNickname(value) {
 }
 class Settings {
   constructor(directory) { this.file = path.join(directory, 'settings.json'); this.data = defaults(); }
-  async load() {
+  async load(legacyDirectory) {
+    if (legacyDirectory && path.resolve(legacyDirectory) !== path.dirname(this.file)) {
+      const legacyFile = path.join(legacyDirectory, 'settings.json');
+      try {
+        await fs.mkdir(path.dirname(this.file), { recursive: true });
+        await fs.copyFile(legacyFile, this.file, require('node:fs').constants.COPYFILE_EXCL);
+      } catch (error) {
+        if (['EACCES', 'EPERM', 'EROFS'].includes(error.code)) {
+          // Documentos pode estar protegido pelo Windows/OneDrive/Defender.
+          // Continua usando a origem já conhecida em AppData, em vez de derrubar o launcher.
+          this.file = legacyFile;
+          this.warning = 'Não foi possível migrar as preferências para Documentos. Elas continuarão em AppData.';
+        } else if (!['ENOENT', 'EEXIST'].includes(error.code)) throw error;
+      }
+    }
     try {
       const saved = JSON.parse(await fs.readFile(this.file, 'utf8'));
       if (typeof saved.gtaPath === 'string') this.data.gtaPath = saved.gtaPath;
